@@ -4,6 +4,7 @@ export const STAGES = [
   { id: 'ip', name: 'ITパスポート', short: 'iパス', icon: '🌱', goal: '社会人のITの常識。用語を自分の言葉で説明できる' },
   { id: 'sg', name: '情報セキュリティマネジメント', short: '情報セキュ', icon: '🛡️', goal: '攻撃の手口を知り、組織と自分を守る判断ができる' },
   { id: 'fe', name: '基本情報技術者', short: '基本情報', icon: '🛠️', goal: 'エンジニアの土台。アルゴリズム・DB・ネットワークを手で動かせる' },
+  { id: 'devtools', name: '実務ツール（Git・GitHub・Cloudflare・Supabase・Neon）', short: '実務ツール', icon: '🧰', goal: 'Gitでチーム開発し、GitHub・Cloudflare・Supabase・Neonでアプリを公開・運用できる' },
   { id: 'cloud', name: 'クラウド実務（AWS・GCP）', short: 'クラウド', icon: '☁️', goal: 'AWS・GCPの基本サービスを選んで、安全に動かせる' },
   { id: 'genai', name: '生成AIパスポート', short: '生成AI', icon: '✨', goal: 'ChatGPT・Claude・Gemini・Claude Code・Codexを安全に使いこなす' },
   { id: 'g', name: 'G検定', short: 'G検定', icon: '🧠', goal: 'ディープラーニングを仕事にどう活かすか判断できる' },

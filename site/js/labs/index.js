@@ -15,7 +15,14 @@ import { rooms } from './rooms.js';
 import { reorder } from './reorder.js';
 import { debug } from './debug.js';
 import { program } from './program.js';
+import { gittravel } from './gittravel.js';
+import { conflict } from './conflict.js';
+import { review } from './review.js';
+import { actions } from './actions.js';
+import { cloudflare } from './cloudflare.js';
+import { supabase } from './supabase.js';
+import { neon } from './neon.js';
 
-export const LABS = [binary, packet, keys, phishing, sort, blocks, sheet, shortcuts, rpa, nextword, webmap, rooms, reorder, debug, program];
+export const LABS = [binary, packet, keys, phishing, sort, blocks, sheet, shortcuts, rpa, nextword, webmap, rooms, reorder, debug, program, gittravel, conflict, review, actions, cloudflare, supabase, neon];
 export const LAB_BY_ID = Object.fromEntries(LABS.map((l) => [l.id, l]));
 export const labsForCard = (cardId) => LABS.filter((l) => l.cards.includes(cardId));

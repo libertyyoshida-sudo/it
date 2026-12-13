@@ -389,3 +389,49 @@ textarea.editor { font: 16px/1.55 ui-monospace, "SFMono-Regular", Menlo, Consola
 .trace tbody tr { animation: trace-in .3s both; animation-delay: calc(var(--i) * .25s); }
 .trace table.fixed td { background: var(--practice); }
 @keyframes trace-in { from { opacity: 0; transform: translateX(-12px); } }
+
+/* ---- 実務ツールのラボ（Git・GitHub・Cloudflare・Supabase・Neon） ---- */
+.git-graph { overflow-x: auto; margin: 8px 0; padding: 8px; border-radius: 14px; background: var(--bg); }
+.git-graph svg { min-width: 320px; }
+.git-edge { stroke: var(--muted); stroke-width: 3; }
+.git-node { stroke: var(--panel); stroke-width: 3; transition: r .2s; }
+.git-node.lane0 { fill: var(--brand); }
+.git-node.lane1 { fill: var(--accent); }
+.git-node.merge { stroke: var(--ink); }
+.git-label { font-size: 12px; font-weight: 700; fill: var(--muted); }
+.git-label.head { fill: var(--ink); }
+.conflict-file .mk { display: block; color: #ffd166; font-weight: 700; }
+.conflict-file .ours-mk { color: #7bdff2; }
+.conflict-file .theirs-mk { color: #f7a1c4; }
+.diff, .yaml { display: grid; gap: 2px; padding: 8px; border-radius: 12px; background: #1f1d2e; overflow-x: auto; }
+.diff-line, .yaml-line { display: grid; gap: 4px; width: 100%; text-align: left; padding: 6px 10px; border: 2px solid transparent; border-radius: 8px; background: transparent; color: #f3f0ff; cursor: pointer; font-size: 13px; }
+.diff-line code, .yaml-line code { white-space: pre-wrap; overflow-wrap: anywhere; font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+.diff-line.add { background: rgba(46, 160, 67, .22); }
+.diff-line.del { background: rgba(248, 81, 73, .22); }
+.diff-line.found { border-color: #ff7b72; }
+.diff-line.safe { border-color: rgba(255, 255, 255, .3); border-style: dashed; }
+.diff-line em { font-style: normal; font-size: 12px; font-weight: 700; color: #ffe7a3; }
+.yaml-line.seen { background: rgba(122, 76, 255, .28); }
+.pipeline { list-style: none; padding: 0; display: grid; gap: 6px; }
+.pipeline li { padding: 8px 12px; border-radius: 10px; background: var(--bg); font-weight: 700; }
+.pipeline li.failure { background: color-mix(in srgb, var(--ng) 14%, var(--panel)); }
+.pipeline li.skipped { opacity: .55; }
+.merge-box { padding: 12px; border: 2px solid var(--line); border-radius: 14px; }
+.ssl-path { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0; }
+.ssl-path .node { padding: 8px 10px; border-radius: 12px; background: var(--bg); font-weight: 700; }
+.ssl-path .seg { flex: 1 1 90px; text-align: center; padding: 6px; border-radius: 999px; font-size: 12px; font-weight: 700; animation: flow .6s ease-out; }
+.ssl-path .seg.lock { background: color-mix(in srgb, var(--ok) 18%, var(--panel)); }
+.ssl-path .seg.open { background: color-mix(in srgb, var(--ng) 14%, var(--panel)); }
+@keyframes flow { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+.case { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.mini-table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 14px; }
+.mini-table th, .mini-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.mini-table tr.others td { background: color-mix(in srgb, var(--ng) 10%, var(--panel)); }
+.db-branches { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 8px 0; }
+.db-box { padding: 12px; border: 2px solid var(--line); border-radius: 14px; animation: flow .4s ease-out; }
+.db-box.on { border-color: var(--brand); }
+.db-box code { font-size: 12px; overflow-wrap: anywhere; }
+.compute { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--bg); font-weight: 700; }
+.compute-icon { font-size: 34px; transition: transform .3s; }
+.compute-icon.suspended { transform: scale(.85); opacity: .6; }
+@media (prefers-reduced-motion: reduce) { .ssl-path .seg, .db-box { animation: none; } }
