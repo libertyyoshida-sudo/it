@@ -8,7 +8,8 @@ import { sort } from './sort.js';
 import { blocks } from './blocks.js';
 import { sheet } from './sheet.js';
 import { shortcuts } from './shortcuts.js';
+import { rpa } from './rpa.js';
 
-export const LABS = [binary, packet, keys, phishing, sort, blocks, sheet, shortcuts];
+export const LABS = [binary, packet, keys, phishing, sort, blocks, sheet, shortcuts, rpa];
 export const LAB_BY_ID = Object.fromEntries(LABS.map((l) => [l.id, l]));
 export const labsForCard = (cardId) => LABS.filter((l) => l.cards.includes(cardId));
