@@ -1,5 +1,6 @@
 // 全カードをまとめる。ステージの順番は stages.js と同じ。
 import ip from './ip.js';
+import automation from './automation.js';
 import sg from './sg.js';
 import fe from './fe.js';
 import cloud from './cloud.js';
@@ -12,6 +13,7 @@ const withStage = (stage, list) => list.map((c) => ({ ...c, stage }));
 
 export const CARDS = [
   ...withStage('ip', ip),
+  ...withStage('ip', automation),
   ...withStage('sg', sg),
   ...withStage('fe', fe),
   ...withStage('cloud', cloud),
