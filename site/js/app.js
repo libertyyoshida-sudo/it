@@ -6,6 +6,8 @@ import { newCard, review, isMastered } from './srs.js';
 import { XP, SESSION_MINUTES, dayKey, streak, levelInfo, stageProgress, unlockedStages, currentStage, planSession, ratingOf, weakDomains, shuffleChoices, isLearned } from './progress.js';
 import { TASKS, TASK_BY_ID, ELEMENTS, scorePrompt, rank } from './dojo.js';
 import { load, save, emptyState, THEMES } from './store.js';
+import { ROLES, ROLE_GROUPS, ROLE_BY_ID } from './roles.js';
+import { SCENARIOS, SCENARIO_BY_ID, choose, drillRank, stepsOf } from './drill.js';
 
 // ---- 保存 ----
 function getStorage() {
@@ -70,7 +72,8 @@ function updateTopbar() {
   document.getElementById('stat-level').textContent = String(lv.level);
   document.documentElement.setAttribute('data-theme', state.theme);
   const r = (location.hash || '#/').split('/')[1] || '';
-  for (const a of document.querySelectorAll('.tabbar a')) a.classList.toggle('active', a.getAttribute('href') === `#/${r}`);
+  const tab = ['drill', 'roles'].includes(r) ? 'dojo' : r;
+  for (const a of document.querySelectorAll('.tabbar a')) a.classList.toggle('active', a.getAttribute('href') === `#/${tab}`);
   document.body.classList.toggle('in-session', r === 'learn' && !!session);
 }
 
@@ -136,7 +139,10 @@ function viewHome() {
     bubble('mirai', '知識を覚えたら、実際にAIへ頼んでみましょう。プロンプトを書くと採点します。そのままChatGPT・Claude・Geminiに貼って試せます。'),
     h('a', { class: 'btn', href: '#/dojo' }, 'お題を見る'));
 
-  return h('div', { class: 'page' }, hero, kpis, road, weakBox, dojo);
+  const more = h('section', { class: 'teasers' },
+    h('a', { class: 'card teaser', href: '#/drill' }, h('span', { class: 'teaser-icon', 'aria-hidden': 'true' }, '🛡️'), h('b', {}, 'サイバー訓練'), h('span', {}, 'ハッカーの手口を体験し、事故の初動を練習')),
+    h('a', { class: 'card teaser', href: '#/roles' }, h('span', { class: 'teaser-icon', 'aria-hidden': 'true' }, '👥'), h('b', {}, 'しごと図鑑'), h('span', {}, 'PG・SE・PL・PM・FDE・CIO・CTO・CISO・CAIOの違い')));
+  return h('div', { class: 'page' }, hero, kpis, road, weakBox, more, dojo);
 }
 
 function kpi(icon, label, value, unit, foot, extra = null) {
@@ -189,6 +195,8 @@ function explainers(c, { open = state.voice } = {}) {
   return wrap;
 }
 
+const codeBlock = (c) => (c.code ? h('pre', { class: 'code', translate: 'no' }, h('code', {}, c.code)) : null);
+
 function cardHeader(c) {
   const s = STAGE_BY_ID[c.stage];
   return h('div', { class: 'card-tags' }, chip(`${s.icon} ${s.short}`, `st-${s.id}`), chip(DOMAINS[c.domain]), state.cards[c.id] ? chip('復習', 'review') : chip('NEW', 'new'));
@@ -209,7 +217,7 @@ function viewLearn() {
 
   if (session.phase === 'lesson') {
     return h('div', { class: 'page' }, progress, h('section', { class: 'card pad lesson' },
-      cardHeader(c), h('h1', {}, c.title), explainers(c),
+      cardHeader(c), h('h1', {}, c.title), codeBlock(c), explainers(c),
       h('button', { type: 'button', class: 'btn btn-primary big', onclick: () => { session.phase = 'quiz'; render(viewLearn()); } }, 'わかった！クイズへ')));
   }
 
@@ -223,7 +231,7 @@ function viewLearn() {
     onclick: () => answer_(i),
   }, h('span', { class: 'mark', 'aria-hidden': 'true' }, 'ABCD'[i]), text)));
 
-  const parts = [cardHeader(c), h('h2', { class: 'q' }, c.q), list];
+  const parts = [cardHeader(c), codeBlock(c), h('h2', { class: 'q' }, c.q), list];
   if (answered) {
     parts.push(h('div', { class: `feedback ${correct ? 'ok' : 'ng'}`, role: 'status' },
       h('strong', {}, correct ? '⭕ 正解！' : '❌ おしい！'), h('p', {}, c.why)));
@@ -309,7 +317,8 @@ function viewDojo() {
   const open = unlocked();
   return h('div', { class: 'page' },
     h('section', { class: 'hero slim' }, h('p', { class: 'eyebrow' }, 'AI道場'), h('h1', {}, 'AIに', h('span', {}, '頼む力'), 'をきたえる'),
-      bubble('mirai', 'お題に合わせてプロンプトを書くと、「役割・背景・依頼・条件・出力形式・確かめ方」の6要素で採点します。書いたら実際のAIに貼って、答えの違いを体験してください。')),
+      bubble('mirai', 'お題に合わせてプロンプトを書くと、「役割・背景・依頼・条件・出力形式・確かめ方」の6要素で採点します。書いたら実際のAIに貼って、答えの違いを体験してください。'),
+      h('div', { class: 'row' }, h('a', { class: 'btn', href: '#/drill' }, '🛡️ サイバー訓練'), h('a', { class: 'btn', href: '#/roles' }, '👥 しごと図鑑'))),
     h('div', { class: 'tasks' }, TASKS.map((t) => {
       const isOpen = open.includes(t.stage);
       const best = state.dojo[t.id];
@@ -395,7 +404,7 @@ function viewTerm(id) {
   if (!c || !unlocked().includes(c.stage)) return viewZukan();
   return h('div', { class: 'page' }, h('section', { class: 'card pad lesson' },
     h('a', { class: 'back', href: '#/zukan' }, '← ずかん'),
-    cardHeader(c), h('h1', {}, c.title), explainers(c, { open: 'both' }),
+    cardHeader(c), h('h1', {}, c.title), codeBlock(c), explainers(c, { open: 'both' }),
     h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn btn-primary', onclick: () => {
       session = { queue: [id], i: 0, minutes: 1, stages: null, focus: null, startedAt: Date.now(), correct: 0, gained: 0, done: [], beforeLevel: levelInfo(state.xp).level, beforeOpen: unlocked() };
       enterCard();
@@ -444,6 +453,93 @@ function viewMe() {
     h('p', { class: 'note' }, '学習データはこの端末のブラウザにだけ保存され、外部には送信されません。'));
 }
 
+// ---- しごと図鑑 ----
+function viewRoles() {
+  return h('div', { class: 'page' },
+    h('section', { class: 'hero slim' }, h('p', { class: 'eyebrow' }, 'しごと図鑑'), h('h1', {}, 'ITの', h('span', {}, '職種と役職'), 'をキャラで覚える'),
+      bubble('hinata', 'サッカーチームにたとえると分かりやすいよ。誰がボールを蹴って、誰が作戦を立てて、誰が監督なのか。タップして見てみてね。')),
+    ROLE_GROUPS.map((g) => h('section', { class: 'card pad' }, h('h2', {}, g.name),
+      h('div', { class: 'roles' }, ROLES.filter((r) => r.group === g.id).map((r) => h('a', { class: 'role', href: `#/roles/${r.id}` },
+        h('span', { class: 'role-icon', 'aria-hidden': 'true' }, r.icon),
+        h('b', {}, r.abbr), h('span', { class: 'role-title' }, r.title), h('small', {}, r.name)))))),
+    h('section', { class: 'card pad' }, bubble('mirai', '職種の違いはクイズでも出題されます（ITパスポートのステージ）。キャラの台詞と一緒に覚えると忘れにくいですよ。')));
+}
+
+function viewRole(id) {
+  const r = ROLE_BY_ID[id];
+  if (!r) return viewRoles();
+  const list = (title, items) => h('div', {}, h('h3', {}, title), h('ul', { class: 'plain' }, items.map((x) => h('li', {}, x))));
+  return h('div', { class: 'page' }, h('section', { class: 'card pad' },
+    h('a', { class: 'back', href: '#/roles' }, '← しごと図鑑'),
+    h('div', { class: 'role-head' }, h('span', { class: 'role-icon big', 'aria-hidden': 'true' }, r.icon),
+      h('div', {}, h('p', { class: 'eyebrow' }, r.abbr), h('h1', {}, r.title), h('p', { class: 'sub' }, r.name))),
+    h('blockquote', { class: 'quote' }, `「${r.line}」`),
+    bubble('hinata', r.easy),
+    list('おもな仕事', r.does),
+    list('必要なスキル', r.skills),
+    bubble('mirai', r.ai)));
+}
+
+// ---- サイバー訓練 ----
+let drill = null;
+
+function viewDrills() {
+  const open = unlocked();
+  return h('div', { class: 'page' },
+    h('section', { class: 'hero slim' }, h('p', { class: 'eyebrow' }, 'サイバー訓練'), h('h1', {}, '攻撃を知り、', h('span', {}, '初動'), 'をきたえる'),
+      bubble('kernel', '敵を知り己を知れば百戦危うからず。攻撃者の手口を体験し、事故が起きたときの正しい一手を選ぶのじゃ。ここは訓練、失敗しても何も壊れん。')),
+    h('div', { class: 'tasks' }, SCENARIOS.map((sc) => {
+      const isOpen = open.includes(sc.stage);
+      const best = state.drills[sc.id];
+      return h(isOpen ? 'a' : 'div', { class: `card task ${isOpen ? '' : 'locked'}`, href: isOpen ? `#/drill/${sc.id}` : null },
+        h('div', { class: 'card-tags' }, chip(sc.side === 'attacker' ? '🕵️ 攻撃者視点' : '🛡️ 防御側', sc.side === 'attacker' ? 'review' : 'now'), chip(`${stepsOf(sc)}問`), best ? chip(`最高 ${best}`, 'new') : null),
+        h('h3', {}, isOpen ? sc.title : `🔒 ${sc.title}`),
+        h('p', { class: 'sub' }, isOpen ? sc.intro : `「${STAGE_BY_ID[sc.stage].name}」ステージが開くと挑戦できます`));
+    })));
+}
+
+function viewDrill(id) {
+  const sc = SCENARIO_BY_ID[id];
+  if (!sc || !unlocked().includes(sc.stage)) return viewDrills();
+  if (!drill || drill.id !== id) drill = { id, node: sc.start, goods: 0, total: 0, last: null };
+  const node = sc.nodes[drill.node];
+  const parts = [h('a', { class: 'back', href: '#/drill', onclick: () => { drill = null; } }, '← 訓練一覧'), h('h1', {}, sc.title)];
+  if (drill.node === sc.start && !drill.last) parts.push(h('p', { class: 'intro' }, sc.intro));
+  if (drill.last) {
+    parts.push(h('div', { class: `feedback ${drill.last.good ? 'ok' : 'ng'}`, role: 'status' },
+      h('strong', {}, drill.last.good ? '⭕ ナイス判断' : '⚠ ここが落とし穴'), h('p', {}, drill.last.feedback)));
+  }
+  parts.push(bubble(node.who, node.text));
+  if (node.end) {
+    const rk = drillRank(drill.goods, drill.total);
+    if (!drill.saved) {
+      const prev = state.drills[id];
+      if (!prev || 'SAB'.indexOf(rk.label) < 'SAB'.indexOf(prev)) state.drills[id] = rk.label;
+      if (!prev) state.xp += XP.dojo;
+      if (!state.days.includes(today())) state.days.push(today());
+      drill.saved = true;
+      persist();
+    }
+    parts.push(h('div', { class: 'score' }, h('b', {}, rk.label), h('span', {}, `${drill.goods}/${drill.total} 正しい判断`)), h('p', {}, rk.comment),
+      h('div', { class: 'row' },
+        h('button', { type: 'button', class: 'btn btn-primary', onclick: () => { drill = null; render(viewDrill(id)); } }, 'もう一度'),
+        h('a', { class: 'btn', href: '#/drill', onclick: () => { drill = null; } }, 'ほかの訓練')));
+  } else {
+    parts.push(h('div', { class: 'choices' }, node.choices.map((c, i) => h('button', {
+      type: 'button', class: 'choice',
+      onclick: () => {
+        const r = choose(sc, drill.node, i);
+        drill.total += 1;
+        if (r.good) drill.goods += 1;
+        drill.last = r;
+        drill.node = r.next;
+        render(viewDrill(id));
+      },
+    }, h('span', { class: 'mark', 'aria-hidden': 'true' }, 'ABCD'[i]), c.label))));
+  }
+  return h('div', { class: 'page' }, h('section', { class: 'card pad drill' }, ...parts));
+}
+
 // ---- ルーター ----
 function route() {
   const [, page, arg] = (location.hash || '#/').split('/');
@@ -453,6 +549,8 @@ function route() {
     case 'dojo': return render(arg ? viewDojoTask(arg) : viewDojo());
     case 'zukan': return render(arg ? viewTerm(arg) : viewZukan());
     case 'me': return render(viewMe());
+    case 'roles': return render(arg ? viewRole(arg) : viewRoles());
+    case 'drill': return render(arg ? viewDrill(arg) : viewDrills());
     default: return render(viewHome());
   }
 }

@@ -16,7 +16,7 @@ test('知らないカードID・不正な値は捨てる', () => {
     cards: { [id]: { due: 1, interval: 1, ease: 2.5, reps: 1, lapses: 0 }, 'no-such': { due: 1, interval: 1, ease: 2.5, reps: 1, lapses: 0 }, __proto__x: 1 },
     days: ['2026-12-13', 'bad', '2026-12-13'],
     xp: -50, goal: 7, voice: 'evil', theme: 'night', unlockAll: 'yes', answers: 3, correct: 10,
-    dojo: { mail: 80, nope: 50 },
+    dojo: { mail: 80, nope: 50 }, drills: { 'cloud-key': 'S', nope: 'S', 'monday-ransom': 'Z' },
   }));
   assert.deepEqual(Object.keys(s.cards), [id]);
   assert.deepEqual(s.days, ['2026-12-13']);
@@ -27,6 +27,7 @@ test('知らないカードID・不正な値は捨てる', () => {
   assert.equal(s.unlockAll, false);
   assert.equal(s.correct, 3);
   assert.deepEqual(s.dojo, { mail: 80 });
+  assert.deepEqual(s.drills, { 'cloud-key': 'S' });
 });
 
 test('保存して読み込むと同じ内容に戻る', () => {

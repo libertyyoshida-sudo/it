@@ -33,7 +33,7 @@ test('最初は ITパスポートだけ開いていて、60%こなすと次が�
   const st = Object.fromEntries(ip.slice(0, need - 1).map((c) => [c.id, learned()]));
   assert.deepEqual(unlockedStages(CARDS, st), ['ip']);
   st[ip[need - 1].id] = learned();
-  assert.deepEqual(unlockedStages(CARDS, st), ['ip', 'fe']);
+  assert.deepEqual(unlockedStages(CARDS, st), ['ip', 'sg']);
   assert.deepEqual(unlockedStages(CARDS, {}, { all: true }), STAGE_IDS);
 });
 
@@ -58,7 +58,7 @@ test('5分なら5問。期限の来た復習を優先し、残りを新しいカ
 test('開いていないステージのカードは出さず、分野で絞れる', () => {
   const q = planSession(CARDS, {}, 0, { minutes: 60, unlocked: ['ip'] });
   assert.ok(q.every((id) => id.startsWith('ip-')));
-  const net = planSession(CARDS, {}, 0, { minutes: 60, unlocked: ['ip', 'fe'], focus: 'network' });
+  const net = planSession(CARDS, {}, 0, { minutes: 60, unlocked: ['ip', 'sg', 'fe'], focus: 'network' });
   assert.ok(net.length > 0 && net.every((id) => CARDS.find((c) => c.id === id).domain === 'network'));
 });
 
