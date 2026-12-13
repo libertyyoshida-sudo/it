@@ -5,7 +5,8 @@ import { packet } from './packet.js';
 import { keys } from './keys.js';
 import { phishing } from './phishing.js';
 import { sort } from './sort.js';
+import { blocks } from './blocks.js';
 
-export const LABS = [binary, packet, keys, phishing, sort];
+export const LABS = [binary, packet, keys, phishing, sort, blocks];
 export const LAB_BY_ID = Object.fromEntries(LABS.map((l) => [l.id, l]));
 export const labsForCard = (cardId) => LABS.filter((l) => l.cards.includes(cardId));

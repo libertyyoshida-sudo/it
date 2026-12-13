@@ -280,6 +280,15 @@ pre.code {
 .drill .choices { margin-top: 8px; }
 
 /* ---- 体験ラボ ---- */
+.board { display: block; width: 100%; max-width: 260px; margin: 0 auto; }
+.board .cell { fill: var(--bg); stroke: var(--line); }
+.board .cell.wall { fill: var(--muted); }
+.board text { font-size: 24px; text-anchor: middle; fill: var(--brand); }
+.bot { transform: translate(calc(var(--x) * 40px + 20px), calc(var(--y) * 40px + 20px)) rotate(calc(var(--r) * 90deg)); transition: transform .25s; }
+.bot circle { fill: var(--accent); }
+.bot path { fill: #fff; }
+.program { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
+.program li { margin-left: calc(var(--depth) * 20px); padding: 5px 10px; border-radius: 8px; background: var(--mania); font-size: 13px; font-weight: 700; }
 .sort-bars { position: relative; height: 110px; margin-bottom: 8px; }
 .sort-bar { position: absolute; left: 0; bottom: 0; width: calc(100% / var(--n)); height: calc(16px + (100% - 16px) * var(--h)); padding: 0 1px; display: flex; transform: translateX(calc(var(--x) * 100%)); transition: transform .14s; }
 .sort-bar span { flex: 1; display: flex; align-items: flex-end; justify-content: center; font-size: 10px; color: #fff; background: var(--accent); border-radius: 4px 4px 0 0; overflow: hidden; }
