@@ -378,3 +378,13 @@ pre.code {
 .reorder code { flex: 1; min-width: 0; align-self: center; padding-left: calc(var(--depth) * 16px); font: 12px/1.5 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; overflow-wrap: anywhere; }
 .reorder button { flex: none; width: 30px; min-height: 34px; padding: 0; border: 0; border-radius: 8px; background: var(--bg); cursor: pointer; font-size: 11px; }
 .reorder .reorder-handle { font-size: 18px; cursor: grab; touch-action: none; user-select: none; }
+pre.code mark { padding: 0 4px; border-radius: 4px; background: var(--ng); color: #fff; }
+pre.code mark.fixed { background: var(--ok); }
+.trace { overflow-x: auto; }
+.trace table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: center; }
+.trace caption { text-align: left; font-size: 12px; color: var(--muted); }
+.trace th, .trace td { border: 1px solid var(--line); padding: 4px 6px; }
+.trace th { background: var(--bg); font-size: 11px; }
+.trace tbody tr { animation: trace-in .3s both; animation-delay: calc(var(--i) * .25s); }
+.trace table.fixed td { background: var(--practice); }
+@keyframes trace-in { from { opacity: 0; transform: translateX(-12px); } }
