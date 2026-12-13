@@ -183,7 +183,7 @@ export function parse(source) {
       const name = variable(next());
       expect('in', 'for は「for 変数 in range(...):」の形で書きます');
       const range = next();
-      if (range.v !== 'range' || !accept('(')) fail(line, 'for は「for 変数 in range(...):」の形で書きます');
+      if (range.t !== 'name' || range.v !== 'range' || !accept('(')) fail(line, 'for は「for 変数 in range(...):」の形で書きます');
       const list = args();
       if (list.length < 1 || list.length > 3) fail(line, 'range の数は1〜3個です');
       return { type: 'for', name, args: list, body: block(), line };
@@ -246,8 +246,10 @@ function calculate(op, a, b, line) {
     if (b === 0) fail(line, '0で割ることはできません');
     // Python の // は切り下げ、% の符号は割る数にそろう
     const r = a % b;
-    const mod = r !== 0 && r < 0 !== b < 0 ? r + b : r;
-    return integer(op === '%' ? mod : (a - mod) / b, line);
+    const down = r !== 0 && r < 0 !== b < 0;
+    if (op === '%') return integer(down ? r + b : r, line);
+    // 先に a - r（絶対値が a 以下）を割ると、大きな数でも途中で桁があふれない
+    return integer((a - r) / b - (down ? 1 : 0), line);
   }
   if (op === '+' && typeof a === 'string' && typeof b === 'string') return text(a + b, line);
   if (op === '*') {
