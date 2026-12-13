@@ -280,6 +280,27 @@ pre.code {
 .drill .choices { margin-top: 8px; }
 
 /* ---- 体験ラボ ---- */
+.lab-input { width: 100%; margin: 12px 0 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); }
+.lab-device { cursor: pointer; }
+.packet { fill: var(--brand); pointer-events: none; }
+.packet.go-dns { transform: translate(35px, 110px); animation: go-dns 2.4s ease-in-out; }
+.packet.go-request { transform: translate(285px, 110px); animation: go-request 1.6s ease-in-out; }
+.packet.go-response { transform: translate(35px, 110px); animation: go-response 1.6s ease-in-out; }
+@keyframes go-dns {
+  0%, 100% { transform: translate(35px, 110px); }
+  25%, 75% { transform: translate(120px, 110px); }
+  50% { transform: translate(205px, 35px); }
+}
+@keyframes go-request {
+  0% { transform: translate(35px, 110px); }
+  40% { transform: translate(120px, 110px); }
+  100% { transform: translate(285px, 110px); }
+}
+@keyframes go-response {
+  0% { transform: translate(285px, 110px); }
+  60% { transform: translate(120px, 110px); }
+  100% { transform: translate(35px, 110px); }
+}
 .lab-figure { display: block; width: 100%; max-width: 480px; margin: 0 auto; }
 .lab-figure text { fill: currentColor; font-size: 11px; text-anchor: middle; }
 .lab-wire { stroke: var(--line); stroke-width: 4; }
