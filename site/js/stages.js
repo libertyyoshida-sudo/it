@@ -1,7 +1,9 @@
 // ステージ（資格の流れ）と分野。順番どおりに自然とレベルアップする。
 export const STAGES = [
   { id: 'ip', name: 'ITパスポート', short: 'iパス', icon: '🌱', goal: '社会人のITの常識。用語を自分の言葉で説明できる' },
+  { id: 'sg', name: '情報セキュリティマネジメント', short: '情報セキュ', icon: '🛡️', goal: '攻撃の手口を知り、組織と自分を守る判断ができる' },
   { id: 'fe', name: '基本情報技術者', short: '基本情報', icon: '🛠️', goal: 'エンジニアの土台。アルゴリズム・DB・ネットワークを手で動かせる' },
+  { id: 'cloud', name: 'クラウド実務（AWS・GCP）', short: 'クラウド', icon: '☁️', goal: 'AWS・GCPの基本サービスを選んで、安全に動かせる' },
   { id: 'genai', name: '生成AIパスポート', short: '生成AI', icon: '✨', goal: 'ChatGPT・Claude・Gemini・Claude Code・Codexを安全に使いこなす' },
   { id: 'g', name: 'G検定', short: 'G検定', icon: '🧠', goal: 'ディープラーニングを仕事にどう活かすか判断できる' },
   { id: 'e', name: 'E検定', short: 'E検定', icon: '🔬', goal: 'ディープラーニングを数式と実装で理解する' },
@@ -19,6 +21,9 @@ export const DOMAINS = {
   network: 'ネットワーク',
   security: 'セキュリティ',
   dev: '開発・マネジメント',
+  pm: 'プロジェクト管理・職種',
+  cloud: 'クラウド',
+  tools: '実務ツール',
   strategy: 'ストラテジ・法務',
   aitools: 'AIツール活用',
   genai: '生成AIのしくみ',

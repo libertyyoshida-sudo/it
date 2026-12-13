@@ -2,6 +2,7 @@
 // 読み込み時に形を検証し、壊れたデータや想定外の値は捨てる（Polyglottery の store.js と同じ方針）。
 import { CARD_BY_ID } from './content/index.js';
 import { TASK_BY_ID } from './dojo.js';
+import { SCENARIO_BY_ID } from './drill.js';
 import { SESSION_MINUTES } from './progress.js';
 
 export const STORAGE_KEY = 'it-quest:v1';
@@ -22,6 +23,7 @@ export function emptyState() {
     theme: 'sunrise',
     unlockAll: false, // 経験者向け: 全ステージ解放
     dojo: {}, // お題ID → 最高点
+    drills: {}, // 訓練シナリオID → 最高評価（S/A/B）
   };
 }
 
@@ -56,6 +58,9 @@ export function parseState(raw) {
   if (typeof data.unlockAll === 'boolean') base.unlockAll = data.unlockAll;
   if (data.dojo && typeof data.dojo === 'object') {
     for (const [id, v] of Object.entries(data.dojo)) if (Object.hasOwn(TASK_BY_ID, id) && isNum(v)) base.dojo[id] = clampInt(v, 0, 100);
+  }
+  if (data.drills && typeof data.drills === 'object') {
+    for (const [id, v] of Object.entries(data.drills)) if (Object.hasOwn(SCENARIO_BY_ID, id) && ['S', 'A', 'B'].includes(v)) base.drills[id] = v;
   }
   return base;
 }

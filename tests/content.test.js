@@ -36,3 +36,16 @@ test('必須の分野（プログラミング・アルゴリズム・DB・ネッ
     assert.ok(CARDS.some((c) => c.domain === d), d);
   }
 });
+
+test('コード付きカードは文字列で、プログラミング練習が含まれる', () => {
+  const coded = CARDS.filter((c) => c.code != null);
+  assert.ok(coded.length >= 5);
+  for (const c of coded) assert.ok(typeof c.code === 'string' && c.code.includes('\n'), c.id);
+});
+
+test('実務の分野（クラウド・実務ツール・プロジェクト管理）をカバー', () => {
+  for (const d of ['cloud', 'tools', 'pm']) assert.ok(CARDS.filter((c) => c.domain === d).length >= 3, d);
+  for (const word of ['ルートユーザー', 'EC2', 'S3', 'Lambda', 'Cloud Storage', 'スプリント', 'MFA', 'マルウェア', '物理的セキュリティ']) {
+    assert.ok(CARDS.some((c) => `${c.title}${c.mania}${c.easy}`.includes(word)), word);
+  }
+});
