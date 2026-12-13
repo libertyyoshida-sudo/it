@@ -5,6 +5,7 @@
 import { createHash } from 'node:crypto';
 import { cpSync, readFileSync, writeFileSync, readdirSync, statSync, rmSync } from 'node:fs';
 import { join, extname, relative } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 /** ファイル群の内容から短いハッシュを作る（純粋関数） */
 export function versionOf(contents) {
@@ -42,8 +43,8 @@ export function build(src, dest) {
   return v;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const root = new URL('..', import.meta.url).pathname;
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const root = fileURLToPath(new URL('..', import.meta.url));
   const v = build(join(root, 'site'), join(root, 'dist'));
   console.log(`build-pages: dist/ を作成しました（版 ${v}）`);
 }

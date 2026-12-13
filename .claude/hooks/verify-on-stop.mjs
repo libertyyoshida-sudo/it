@@ -14,7 +14,7 @@ const cwd = process.env.CLAUDE_PROJECT_DIR || process.cwd();
 const changed = execSync('git status --porcelain', { cwd, encoding: 'utf8' }).trim();
 if (!changed) process.exit(0);
 
-const r = spawnSync('npm', ['run', '--silent', 'check'], { cwd, encoding: 'utf8' });
+const r = spawnSync('npm run --silent check', { cwd, encoding: 'utf8', shell: true });
 if (r.status === 0) process.exit(0);
 
 const lines = `${r.stdout}\n${r.stderr}`.split('\n')

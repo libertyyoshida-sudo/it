@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { stamp, versionOf, build } from '../scripts/build-pages.mjs';
 
 test('同梱ファイルへの参照にだけ版番号を付ける', () => {
@@ -20,7 +21,7 @@ test('内容が変われば版番号も変わる', () => {
 
 test('site/ を丸ごと変換して、すべての import に同じ版番号が付く', () => {
   const out = mkdtempSync(join(tmpdir(), 'pg-'));
-  const v = build(new URL('../site', import.meta.url).pathname, out);
+  const v = build(fileURLToPath(new URL('../site', import.meta.url)), out);
   const html = readFileSync(join(out, 'index.html'), 'utf8');
   assert.ok(html.includes(`js/app.js?v=${v}`));
   assert.ok(html.includes(`styles.css?v=${v}`));

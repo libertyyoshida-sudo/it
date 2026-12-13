@@ -5,8 +5,9 @@
 // - リポジトリ全体で秘密情報らしき文字列を検出
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = new URL('..', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist']);
 const TEXT_EXT = new Set(['.js', '.mjs', '.ts', '.html', '.css', '.json', '.md', '.yml', '.yaml', '.txt', '']);
 
@@ -61,7 +62,7 @@ const SECRET_RULES = [
   [/postgres(ql)?:\/\/[^\s:@/]+:[^\s@/]+@/, 'パスワードつきDB接続文字列'],
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, '秘密鍵'],
 ];
-const SELF = new URL(import.meta.url).pathname;
+const SELF = fileURLToPath(import.meta.url);
 for (const f of walk(ROOT)) {
   if (f === SELF) continue;
   const text = readFileSync(f, 'utf8');
