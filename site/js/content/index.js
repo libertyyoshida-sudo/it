@@ -3,6 +3,7 @@ import ip from './ip.js';
 import sg from './sg.js';
 import fe from './fe.js';
 import cloud from './cloud.js';
+import webdev from './webdev.js';
 import genai from './genai.js';
 import g from './g.js';
 import e from './e.js';
@@ -14,6 +15,7 @@ export const CARDS = [
   ...withStage('sg', sg),
   ...withStage('fe', fe),
   ...withStage('cloud', cloud),
+  ...withStage('cloud', webdev),
   ...withStage('genai', genai),
   ...withStage('g', g),
   ...withStage('e', e),
