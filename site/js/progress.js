@@ -78,10 +78,10 @@ export function stageProgress(cards, states) {
 export function unlockedStages(cards, states, { all = false, keep = [] } = {}) {
   if (all) return [...STAGE_IDS];
   const prog = stageProgress(cards, states);
-  let top = 0;
-  while (top + 1 < STAGES.length && prog[STAGES[top].id].ratio >= UNLOCK_RATIO) top++;
   const studied = cards.filter((c) => states[c.id]).map((c) => c.stage);
-  top = Math.max(top, ...[...studied, ...keep].map((id) => STAGE_IDS.indexOf(id)));
+  // 先に維持するステージを決め、そこから先を順に開く
+  let top = Math.max(0, ...[...studied, ...keep].map((id) => STAGE_IDS.indexOf(id)));
+  while (top + 1 < STAGES.length && prog[STAGES[top].id].ratio >= UNLOCK_RATIO) top++;
   return STAGE_IDS.slice(0, top + 1);
 }
 

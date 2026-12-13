@@ -44,6 +44,13 @@ test('教材が増えて割合が下がっても、到達したステージや�
   assert.deepEqual(unlockedStages(CARDS, {}, { keep: [null, 'no-such'] }), ['ip']);
 });
 
+test('手前のステージが60%未満でも、維持したステージを60%こなせば次が開く', () => {
+  const sg = CARDS.filter((c) => c.stage === 'sg');
+  const st = Object.fromEntries(sg.slice(0, Math.ceil(sg.length * UNLOCK_RATIO)).map((c) => [c.id, learned()]));
+  assert.deepEqual(unlockedStages(CARDS, st), ['ip', 'sg', 'fe']);
+  assert.deepEqual(unlockedStages(CARDS, st, { keep: ['sg'] }), ['ip', 'sg', 'fe']);
+});
+
 test('stageProgress は覚えた数を数える', () => {
   const ip = CARDS.filter((c) => c.stage === 'ip');
   const p = stageProgress(CARDS, { [ip[0].id]: learned() });
