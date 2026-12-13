@@ -280,6 +280,12 @@ pre.code {
 .drill .choices { margin-top: 8px; }
 
 /* ---- 体験ラボ ---- */
+.screen { display: grid; gap: 6px; padding: 8px; border: 2px solid var(--line); border-radius: 16px; background: var(--bg); }
+.part { display: grid; gap: 2px; width: 100%; text-align: left; padding: 8px 10px; border-radius: 10px; border: 2px solid transparent; background: var(--panel); cursor: pointer; font-size: 14px; overflow-wrap: anywhere; }
+.part small { font-size: 11px; color: var(--muted); }
+.part em { font-style: normal; font-size: 13px; font-weight: 700; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
+.part.found { border-color: var(--ng); background: color-mix(in srgb, var(--ng) 10%, var(--panel)); }
+.part.safe { border-style: dashed; border-color: var(--muted); }
 .zones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .zone { display: grid; gap: 6px; align-content: start; min-height: 84px; padding: 10px 6px; border-radius: 14px; border: 2px dashed var(--line); background: var(--bg); font-size: 12px; cursor: pointer; }
 .zone b { font-size: 22px; }
