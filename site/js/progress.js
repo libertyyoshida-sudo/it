@@ -88,10 +88,10 @@ export function unlockedStages(cards, states, { all = false, keep = [] } = {}) {
 /** 今いるステージ（開いている中で一番先） */
 export const currentStage = (unlocked) => unlocked[unlocked.length - 1];
 
-/** 新しいカードを主に出すステージ: 学んだ一番先。そこを UNLOCK_RATIO 以上こなしていれば、次の開いているステージ */
+/** 経験者モードの中心ステージ: 5枚以上学んだ一番先（1枚の寄り道では移らない）。60%こなしていれば次へ */
 function studyStage(cards, states, unlocked) {
   const open = STAGE_IDS.filter((id) => unlocked.includes(id));
-  let i = open.findLastIndex((id) => cards.some((c) => c.stage === id && states[c.id]));
+  let i = open.findLastIndex((id) => cards.filter((c) => c.stage === id && states[c.id]).length >= 5);
   if (i < 0) return open[0];
   if (i + 1 < open.length && stageProgress(cards, states)[open[i]].ratio >= UNLOCK_RATIO) i++;
   return open[i];
@@ -99,10 +99,11 @@ function studyStage(cards, states, unlocked) {
 
 /**
  * 今日のメニュー: 復習（期限が来たもの）を優先し、残りを新しいカードで埋める。
- * 新しいカードは今のステージを中心に、前のステージの未学習分を4枚に1枚まで混ぜる。
+ * 新しいカードは中心ステージ（開いている一番先。経験者モードは studyStage）から出し、
+ * 前のステージの未学習分も混ぜる（新しい枠が2枚以上なら1枚、多ければ4枚に1枚）。
  * @returns {string[]} カードID
  */
-export function planSession(cards, states, now, { minutes = 5, unlocked, focus = null, exclude = [] } = {}) {
+export function planSession(cards, states, now, { minutes = 5, unlocked, focus = null, exclude = [], expert = false } = {}) {
   const count = Math.max(1, Math.round(minutes / MINUTES_PER_CARD));
   const skip = new Set(exclude);
   const open = new Set(unlocked);
@@ -112,7 +113,7 @@ export function planSession(cards, states, now, { minutes = 5, unlocked, focus =
     .sort((a, b) => states[a.id].due - states[b.id].due)
     .map((c) => c.id);
   const reviewSlots = Math.min(due.length, Math.ceil(count * 0.6));
-  const at = STAGE_IDS.indexOf(studyStage(cards, states, unlocked));
+  const at = STAGE_IDS.indexOf(expert ? studyStage(cards, states, unlocked) : currentStage(unlocked));
   const fresh = pool
     .filter((c) => !states[c.id])
     .sort((a, b) => STAGE_IDS.indexOf(a.stage) - STAGE_IDS.indexOf(b.stage));
@@ -120,7 +121,7 @@ export function planSession(cards, states, now, { minutes = 5, unlocked, focus =
   const earlier = fresh.filter((c) => STAGE_IDS.indexOf(c.stage) < at);
   const later = fresh.filter((c) => STAGE_IDS.indexOf(c.stage) > at);
   const slots = count - reviewSlots;
-  const older = Math.min(earlier.length, Math.floor(slots / 4));
+  const older = slots < 2 ? 0 : Math.min(earlier.length, Math.max(1, Math.floor(slots / 4)));
   const added = [...main.slice(0, slots - older), ...earlier.slice(0, older), ...main.slice(slots - older), ...earlier.slice(older), ...later]
     .slice(0, slots)
     .map((c) => c.id);

@@ -83,13 +83,27 @@ const enough = (stage) => Math.ceil(CARDS.filter((c) => c.stage === stage).lengt
 test('新しいカードは今のステージを中心に、前のステージを4枚に1枚まで混ぜる', () => {
   const q = planSession(CARDS, study('ip', enough('ip')), 0, { minutes: 5, unlocked: ['ip', 'sg'] });
   assert.deepEqual(stagesOf(q), ['sg', 'sg', 'sg', 'sg', 'ip']);
-  // 前のステージの割合が下がっていても、学んでいる先のステージが中心
-  const grown = planSession(CARDS, { ...study('ip', 3), ...study('sg', 1) }, 0, { minutes: 5, unlocked: ['ip', 'sg'] });
+  // 前のステージの割合が下がっていても、開いている一番先が中心
+  const grown = planSession(CARDS, study('ip', 3), 0, { minutes: 5, unlocked: ['ip', 'sg'] });
   assert.deepEqual(stagesOf(grown), ['sg', 'sg', 'sg', 'sg', 'ip']);
 });
 
+test('復習があって新しい枠が少ない日も、前のステージを1枚は混ぜる', () => {
+  const now = 100 * 86400000;
+  const states = study('ip', enough('ip'));
+  for (const id of Object.keys(states).slice(0, 2)) states[id] = { ...states[id], due: 0 };
+  const q = planSession(CARDS, states, now - 86400000 * 2, { minutes: 5, unlocked: ['ip', 'sg'] });
+  assert.deepEqual(stagesOf(q), ['ip', 'ip', 'sg', 'sg', 'ip']);
+});
+
+test('経験者モードは、5枚学ぶまで先のステージに中心を移さない', () => {
+  const plan = (n) => planSession(CARDS, { ...study('ip', 3), ...study('e', n) }, 0, { minutes: 5, unlocked: STAGE_IDS, expert: true });
+  assert.deepEqual(stagesOf(plan(1)), ['ip', 'ip', 'ip', 'ip', 'ip']);
+  assert.equal(stagesOf(plan(5))[0], 'e');
+});
+
 test('記録がなければ全解放でも最初のステージから。今のステージが尽きたら前のステージで埋める', () => {
-  const first = planSession(CARDS, {}, 0, { minutes: 5, unlocked: STAGE_IDS });
+  const first = planSession(CARDS, {}, 0, { minutes: 5, unlocked: STAGE_IDS, expert: true });
   assert.deepEqual(stagesOf(first), ['ip', 'ip', 'ip', 'ip', 'ip']);
   const done = { ...study('ip', 3), ...study('sg', CARDS.filter((c) => c.stage === 'sg').length) };
   const q = planSession(CARDS, done, 0, { minutes: 5, unlocked: ['ip', 'sg'] });
