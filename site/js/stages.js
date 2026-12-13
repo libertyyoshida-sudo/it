@@ -24,6 +24,7 @@ export const DOMAINS = {
   pm: 'プロジェクト管理・職種',
   cloud: 'クラウド',
   tools: '実務ツール',
+  automation: '自動化（VBA・RPA）',
   webdev: 'Web開発サービス',
   strategy: 'ストラテジ・法務',
   aitools: 'AIツール活用',
