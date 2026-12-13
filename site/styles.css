@@ -281,6 +281,11 @@ pre.code {
 .drill .choices { margin-top: 8px; }
 
 /* ---- 体験ラボ ---- */
+.probs { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 6px; }
+.probs li { display: grid; grid-template-columns: 7em 1fr 4.5em; gap: 8px; align-items: center; font-size: 13px; font-weight: 700; }
+.probs .track { height: 12px; border-radius: 6px; background: var(--bg); overflow: hidden; }
+.probs i { display: block; height: 100%; width: var(--w); background: var(--accent); transition: width .3s; }
+.lab-slider { width: 100%; margin: 8px 0 0; accent-color: var(--accent); }
 .flow { margin: 0 0 8px; padding-left: 22px; display: grid; gap: 4px; }
 .flow li { padding: 5px 10px; border-radius: 8px; background: var(--mania); font-size: 13px; font-weight: 700; transition: background .3s, transform .3s; }
 .flow li.ran { background: var(--practice); transform: translateX(8px); }
