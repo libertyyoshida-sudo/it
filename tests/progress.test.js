@@ -1,0 +1,86 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { streak, levelInfo, stageProgress, unlockedStages, planSession, ratingOf, weakDomains, shuffleChoices, dayKey } from '../site/js/progress.js';
+import { CARDS } from '../site/js/content/index.js';
+import { STAGE_IDS, UNLOCK_RATIO } from '../site/js/stages.js';
+
+const learned = (now = 0) => ({ due: now + 86400000, interval: 1, ease: 2.5, reps: 1, lapses: 0 });
+
+test('dayKey はローカル日付を YYYY-MM-DD にする', () => {
+  assert.equal(dayKey(new Date(2026, 0, 5, 23, 59)), '2026-01-05');
+});
+
+test('連続日数: 今日未学習でも昨日までの連続を保ち、途切れたら0', () => {
+  assert.equal(streak(['2026-12-11', '2026-12-12', '2026-12-13'], '2026-12-13'), 3);
+  assert.equal(streak(['2026-12-11', '2026-12-12'], '2026-12-13'), 2);
+  assert.equal(streak(['2026-12-10'], '2026-12-13'), 0);
+  assert.equal(streak(['2026-02-28', '2026-03-01'], '2026-03-01'), 2);
+});
+
+test('レベルは経験値で上がり、次のレベルまでの量を返す', () => {
+  assert.equal(levelInfo(0).level, 1);
+  assert.equal(levelInfo(40).level, 2);
+  assert.equal(levelInfo(160).level, 3);
+  const lv = levelInfo(100);
+  assert.ok(lv.into >= 0 && lv.into < lv.need);
+  assert.equal(typeof levelInfo(1e6).title, 'string');
+});
+
+test('最初は ITパスポートだけ開いていて、60%こなすと次が開く', () => {
+  assert.deepEqual(unlockedStages(CARDS, {}), ['ip']);
+  const ip = CARDS.filter((c) => c.stage === 'ip');
+  const need = Math.ceil(ip.length * UNLOCK_RATIO);
+  const st = Object.fromEntries(ip.slice(0, need - 1).map((c) => [c.id, learned()]));
+  assert.deepEqual(unlockedStages(CARDS, st), ['ip']);
+  st[ip[need - 1].id] = learned();
+  assert.deepEqual(unlockedStages(CARDS, st), ['ip', 'fe']);
+  assert.deepEqual(unlockedStages(CARDS, {}, { all: true }), STAGE_IDS);
+});
+
+test('stageProgress は覚えた数を数える', () => {
+  const ip = CARDS.filter((c) => c.stage === 'ip');
+  const p = stageProgress(CARDS, { [ip[0].id]: learned() });
+  assert.equal(p.ip.learned, 1);
+  assert.equal(p.ip.total, ip.length);
+});
+
+test('5分なら5問。期限の来た復習を優先し、残りを新しいカードで埋める', () => {
+  const now = 10 * 86400000;
+  const ip = CARDS.filter((c) => c.stage === 'ip');
+  const states = { [ip[3].id]: { ...learned(), due: now - 1 }, [ip[4].id]: { ...learned(), due: now + 99999 } };
+  const q = planSession(CARDS, states, now, { minutes: 5, unlocked: ['ip'] });
+  assert.equal(q.length, 5);
+  assert.equal(q[0], ip[3].id);
+  assert.ok(!q.includes(ip[4].id), '期限前の復習は出さない');
+  assert.equal(new Set(q).size, q.length);
+});
+
+test('開いていないステージのカードは出さず、分野で絞れる', () => {
+  const q = planSession(CARDS, {}, 0, { minutes: 60, unlocked: ['ip'] });
+  assert.ok(q.every((id) => id.startsWith('ip-')));
+  const net = planSession(CARDS, {}, 0, { minutes: 60, unlocked: ['ip', 'fe'], focus: 'network' });
+  assert.ok(net.length > 0 && net.every((id) => CARDS.find((c) => c.id === id).domain === 'network'));
+});
+
+test('ratingOf: 不正解は again、正解は good、楽勝は easy', () => {
+  assert.equal(ratingOf({ correct: false }), 'again');
+  assert.equal(ratingOf({ correct: true }), 'good');
+  assert.equal(ratingOf({ correct: true, easy: true }), 'easy');
+});
+
+test('weakDomains は間違いの多い分野から返す', () => {
+  const [a, b] = CARDS.filter((c) => c.domain === 'network');
+  const sec = CARDS.find((c) => c.domain === 'security');
+  const st = { [a.id]: { ...learned(), lapses: 2 }, [b.id]: { ...learned(), lapses: 1 }, [sec.id]: { ...learned(), lapses: 1 } };
+  assert.equal(weakDomains(CARDS, st)[0], 'network');
+});
+
+test('shuffleChoices は正解の位置を追跡する', () => {
+  let seed = 0.37;
+  const rng = () => (seed = (seed * 9301 + 0.49297) % 1);
+  for (let i = 0; i < 20; i++) {
+    const r = shuffleChoices(['a', 'b', 'c', 'd'], 2, rng);
+    assert.equal(r.choices[r.answer], 'c');
+    assert.equal(new Set(r.choices).size, 4);
+  }
+});

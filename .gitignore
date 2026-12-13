@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+# 秘密情報はこのリポジトリに置かない。誤って作っても追跡しない。
+.env
+.env.*
+*.pem
+*.key
+.claude/settings.local.json

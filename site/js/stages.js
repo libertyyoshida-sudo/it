@@ -1,0 +1,31 @@
+// ステージ（資格の流れ）と分野。順番どおりに自然とレベルアップする。
+export const STAGES = [
+  { id: 'ip', name: 'ITパスポート', short: 'iパス', icon: '🌱', goal: '社会人のITの常識。用語を自分の言葉で説明できる' },
+  { id: 'fe', name: '基本情報技術者', short: '基本情報', icon: '🛠️', goal: 'エンジニアの土台。アルゴリズム・DB・ネットワークを手で動かせる' },
+  { id: 'genai', name: '生成AIパスポート', short: '生成AI', icon: '✨', goal: 'ChatGPT・Claude・Gemini・Claude Code・Codexを安全に使いこなす' },
+  { id: 'g', name: 'G検定', short: 'G検定', icon: '🧠', goal: 'ディープラーニングを仕事にどう活かすか判断できる' },
+  { id: 'e', name: 'E検定', short: 'E検定', icon: '🔬', goal: 'ディープラーニングを数式と実装で理解する' },
+];
+export const STAGE_BY_ID = Object.fromEntries(STAGES.map((s) => [s.id, s]));
+export const STAGE_IDS = STAGES.map((s) => s.id);
+
+export const DOMAINS = {
+  basics: '基礎理論',
+  hardware: 'ハードウェア',
+  software: 'ソフトウェア・OS',
+  algo: 'アルゴリズム',
+  program: 'プログラミング',
+  db: 'データベース',
+  network: 'ネットワーク',
+  security: 'セキュリティ',
+  dev: '開発・マネジメント',
+  strategy: 'ストラテジ・法務',
+  aitools: 'AIツール活用',
+  genai: '生成AIのしくみ',
+  ml: '機械学習',
+  dl: 'ディープラーニング',
+  math: '数学',
+};
+
+/** 次のステージを開ける条件: 前のステージのカードのうちこの割合を1回以上正解 */
+export const UNLOCK_RATIO = 0.6;
