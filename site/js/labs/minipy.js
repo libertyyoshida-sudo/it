@@ -1,0 +1,356 @@
+// 変数・if・for・print だけの小さな Python 風言語。文字列を解析して木にし、自前でたどる（eval は使わない）。
+// 対応する書き方は Python と同じ結果にし、それ以外はエラーにする。
+export const LIMITS = { source: 2000, depth: 50, steps: 10000, lines: 200, output: 5000, string: 1000 };
+
+class MiniError extends Error {
+  constructor(line, message) {
+    super(message);
+    this.line = line;
+  }
+}
+const fail = (line, message) => {
+  throw new MiniError(line, message);
+};
+
+const KEYWORDS = new Set(['if', 'elif', 'else', 'for', 'in', 'and', 'or', 'not', 'True', 'False']);
+const RESERVED = new Set(['while', 'def', 'return', 'class', 'import', 'from', 'break', 'continue', 'pass', 'None', 'is', 'lambda', 'try', 'except', 'finally', 'raise', 'with', 'as', 'global', 'nonlocal', 'del', 'yield', 'assert', 'async', 'await']);
+const BUILTINS = new Set(['print', 'range']);
+const ESCAPES = { n: '\n', t: '\t', '\\': '\\', "'": "'", '"': '"' };
+const TOKEN = /[ \t]+|#.*|([0-9][A-Za-z0-9_.]*)|([A-Za-z_][A-Za-z0-9_]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\*\*=?|\/\/=|==|!=|<=|>=|\+=|-=|\*=|\/\/|[+\-*/%<>=(),:])/y;
+
+function readString(raw, line) {
+  return raw.slice(1, -1).replace(/\\(.)/g, (_, c) => {
+    if (!Object.hasOwn(ESCAPES, c)) fail(line, `\\${c} は使えません`);
+    return ESCAPES[c];
+  });
+}
+
+export function tokenize(source) {
+  const tokens = [];
+  const indents = [0];
+  let line = 0;
+  const push = (t, v) => tokens.push({ t, v, line });
+  for (const text of source.split(/\r\n?|\n/)) {
+    line += 1;
+    if (/^\s*(#.*)?$/.test(text)) continue;
+    const indent = text.length - text.replace(/^ +/, '').length;
+    if (/\s/.test(text[indent])) fail(line, '字下げは半角スペースで入れてください（タブや全角スペースは使えません）');
+    if (indent > indents.at(-1)) {
+      indents.push(indent);
+      push('indent');
+    }
+    while (indent < indents.at(-1)) {
+      indents.pop();
+      push('dedent');
+    }
+    if (indent !== indents.at(-1)) fail(line, '字下げの幅が、前の行とそろっていません');
+
+    TOKEN.lastIndex = indent;
+    let depth = 0;
+    while (TOKEN.lastIndex < text.length) {
+      const at = TOKEN.lastIndex;
+      const m = TOKEN.exec(text);
+      if (!m) {
+        const c = text[at];
+        if (c === '"' || c === "'") fail(line, '文字列が閉じられていません');
+        if (c.codePointAt(0) > 127) fail(line, `「${c}」は使えません。記号・数字・変数名は半角で書きます`);
+        fail(line, `「${c}」は使えません`);
+      }
+      const [, num, name, str, op] = m;
+      if (num !== undefined) {
+        if (!/^(0+|[1-9][0-9]*)$/.test(num)) fail(line, `「${num}」は使えません（整数だけ。先頭の0や小数は不可）`);
+        if (!Number.isSafeInteger(Number(num))) fail(line, '数が大きすぎます');
+        push('num', Number(num));
+      } else if (name !== undefined) {
+        if (RESERVED.has(name)) fail(line, `「${name}」はこのラボでは使えません（変数・if・for・print だけ）`);
+        push(KEYWORDS.has(name) ? 'kw' : 'name', name);
+      } else if (str !== undefined) {
+        push('str', readString(str, line));
+      } else if (op !== undefined) {
+        if (op === '/') fail(line, '「/」は使えません。割り算の商は // 、あまりは % です');
+        if (op.startsWith('**') || op === '//=') fail(line, `「${op}」はこのラボでは使えません`);
+        if (op === '(') depth += 1;
+        if (op === ')') depth -= 1;
+        push('op', op);
+      }
+    }
+    if (depth > 0) fail(line, '「(」が閉じられていません（かっこは同じ行で閉じます）');
+    push('nl');
+  }
+  while (indents.length > 1) {
+    indents.pop();
+    push('dedent');
+  }
+  push('eof');
+  return tokens;
+}
+
+export function parse(source) {
+  if (source.length > LIMITS.source) fail(1, `コードは${LIMITS.source}文字までです`);
+  const tokens = tokenize(source);
+  let pos = 0;
+  let depth = 0;
+  const peek = () => tokens[pos];
+  const next = () => tokens[pos++];
+  const is = (v) => (peek().t === 'op' || peek().t === 'kw') && peek().v === v;
+  const accept = (v) => (is(v) ? next() : null);
+  const expect = (v, message) => accept(v) || fail(peek().line, message);
+  // 候補のうち1つだけを読む（ops.map(accept) だと、続く記号まで読んでしまう）
+  const acceptAny = (ops) => (ops.some(is) ? next() : null);
+  const endLine = () => (peek().t === 'nl' ? next() : fail(peek().line, '行の書き方が正しくありません（1行に1つの命令を書きます）'));
+  const nest = (fn) => {
+    if (++depth > LIMITS.depth) fail(peek().line, '入れ子が深すぎます');
+    const node = fn();
+    depth -= 1;
+    return node;
+  };
+
+  const atom = () => {
+    const token = next();
+    if (token.t === 'num' || token.t === 'str') return { type: 'value', value: token.v };
+    if (token.t === 'kw' && (token.v === 'True' || token.v === 'False')) return { type: 'value', value: token.v === 'True' };
+    if (token.t === 'name') {
+      if (BUILTINS.has(token.v)) fail(token.line, `${token.v} はここでは使えません`);
+      if (is('(')) fail(token.line, `関数は print と range だけです（${token.v} は使えません）`);
+      if (peek().t === 'str') fail(token.line, 'f文字列などは使えません。print("合計", total) のように「,」で並べます');
+      return { type: 'name', name: token.v, line: token.line };
+    }
+    if (token.t === 'op' && token.v === '(') {
+      const node = nest(expr);
+      expect(')', '「)」が足りません');
+      return node;
+    }
+    return fail(token.line, '式が足りないか、書き方が正しくありません');
+  };
+  const unary = () => {
+    const token = accept('-') || accept('+');
+    return token ? { type: 'unary', op: token.v, arg: nest(unary), line: token.line } : atom();
+  };
+  const binary = (ops, operand) => () => {
+    let node = operand();
+    let token;
+    while ((token = acceptAny(ops))) node = { type: 'binary', op: token.v, left: node, right: operand(), line: token.line };
+    return node;
+  };
+  const arith = binary(['+', '-'], binary(['*', '//', '%'], unary));
+  const comparison = () => {
+    const first = arith();
+    const rest = [];
+    let token;
+    while ((token = acceptAny(['==', '!=', '<=', '>=', '<', '>']))) rest.push({ op: token.v, right: arith(), line: token.line });
+    return rest.length ? { type: 'compare', first, rest } : first;
+  };
+  const not = () => (accept('not') ? { type: 'not', arg: nest(not) } : comparison());
+  const and = binary(['and'], not);
+  const expr = binary(['or'], and);
+
+  const args = () => {
+    const list = [];
+    while (!is(')')) {
+      list.push(expr());
+      if (!accept(',')) break;
+    }
+    expect(')', '「)」か「,」が足りません');
+    return list;
+  };
+  const block = () => {
+    expect(':', '行の終わりに「:」が必要です');
+    if (peek().t !== 'nl') fail(peek().line, '「:」のあとは改行して、次の行を字下げします');
+    next();
+    if (peek().t !== 'indent') fail(peek().line, '「:」の次の行は字下げします');
+    next();
+    return nest(() => {
+      const body = [];
+      while (peek().t !== 'dedent') body.push(statement());
+      next();
+      return body;
+    });
+  };
+  const variable = (token) => {
+    if (token.t !== 'name' || BUILTINS.has(token.v)) fail(token.line, '変数名は半角の英字か _ で始めます（if や print などは使えません）');
+    return token.v;
+  };
+  const statement = () => {
+    const token = peek();
+    const { line } = token;
+    if (token.t === 'indent') fail(line, '字下げがよけいです');
+    if (accept('if')) {
+      const branches = [{ test: expr(), body: block() }];
+      while (accept('elif')) branches.push({ test: expr(), body: block() });
+      return { type: 'if', branches, orelse: accept('else') ? block() : null, line };
+    }
+    if (accept('for')) {
+      const name = variable(next());
+      expect('in', 'for は「for 変数 in range(...):」の形で書きます');
+      const range = next();
+      if (range.v !== 'range' || !accept('(')) fail(line, 'for は「for 変数 in range(...):」の形で書きます');
+      const list = args();
+      if (list.length < 1 || list.length > 3) fail(line, 'range の数は1〜3個です');
+      return { type: 'for', name, args: list, body: block(), line };
+    }
+    if (token.t === 'name' && token.v === 'print') {
+      next();
+      expect('(', 'print は print(...) の形で、かっこを付けます');
+      const list = args();
+      endLine();
+      return { type: 'print', args: list, line };
+    }
+    if (token.t === 'name') {
+      const name = variable(next());
+      const op = acceptAny(['=', '+=', '-=', '*=']);
+      if (!op) fail(line, `「${name}」の行が命令になっていません（代入は =、表示は print）`);
+      const value = expr();
+      endLine();
+      return { type: 'assign', name, op: op.v, value, line };
+    }
+    return fail(line, 'この行は命令になっていません（else と elif は、if と同じ字下げで書きます）');
+  };
+
+  const program = [];
+  while (peek().t !== 'eof') program.push(statement());
+  return program;
+}
+
+/** お題の条件に使う「書かれた構文」の一覧 */
+export function features(program, found = new Set()) {
+  for (const node of program) {
+    found.add(node.type === 'assign' ? 'var' : node.type);
+    if (node.type === 'for') features(node.body, found);
+    if (node.type === 'if') {
+      if (node.branches.length > 1) found.add('elif');
+      if (node.orelse) found.add('else');
+      for (const b of node.branches) features(b.body, found);
+      features(node.orelse || [], found);
+    }
+  }
+  return found;
+}
+
+const typeName = (v) => (typeof v === 'string' ? '文字列' : typeof v === 'boolean' ? 'True/False' : '数');
+const show = (v) => (typeof v === 'boolean' ? (v ? 'True' : 'False') : String(v));
+
+function integer(n, line) {
+  if (!Number.isSafeInteger(n)) fail(line, '数が大きすぎます');
+  return n + 0; // -0 を 0 にする
+}
+function text(s, line) {
+  if (s.length > LIMITS.string) fail(line, `文字列は${LIMITS.string}文字までです`);
+  return s;
+}
+
+function calculate(op, a, b, line) {
+  if (typeof a === 'number' && typeof b === 'number') {
+    if (op === '+') return integer(a + b, line);
+    if (op === '-') return integer(a - b, line);
+    if (op === '*') return integer(a * b, line);
+    if (b === 0) fail(line, '0で割ることはできません');
+    // Python の // は切り下げ、% の符号は割る数にそろう
+    const r = a % b;
+    const mod = r !== 0 && r < 0 !== b < 0 ? r + b : r;
+    return integer(op === '%' ? mod : (a - mod) / b, line);
+  }
+  if (op === '+' && typeof a === 'string' && typeof b === 'string') return text(a + b, line);
+  if (op === '*') {
+    const [s, n] = typeof a === 'string' ? [a, b] : [b, a];
+    if (typeof s === 'string' && typeof n === 'number') {
+      if (s.length * n > LIMITS.string) fail(line, `文字列は${LIMITS.string}文字までです`);
+      return s === '' || n <= 0 ? '' : s.repeat(n);
+    }
+  }
+  return fail(line, `${typeName(a)}と${typeName(b)}は「${op}」で計算できません`);
+}
+
+function compare(op, a, b, line) {
+  if (op === '==' || op === '!=') {
+    // Python では True == 1、文字列と数はいつも等しくない
+    const same = (typeof a === 'string') === (typeof b === 'string') && (typeof a === 'string' ? a === b : Number(a) === Number(b));
+    return op === '==' ? same : !same;
+  }
+  if (typeof a !== 'number' || typeof b !== 'number') fail(line, `大小を比べられるのは数どうしです（${typeName(a)}と${typeName(b)}）`);
+  if (op === '<') return a < b;
+  if (op === '>') return a > b;
+  return op === '<=' ? a <= b : a >= b;
+}
+
+function execute(program, output) {
+  const vars = new Map();
+  let steps = 0;
+  let size = 0;
+  const tick = (line) => {
+    if (++steps > LIMITS.steps) fail(line, `実行が${LIMITS.steps}回を超えたので止めました。くり返しの回数を確かめよう`);
+  };
+  const lookup = (name, line) => (vars.has(name) ? vars.get(name) : fail(line, `変数 ${name} はまだ作られていません（文字として表示するなら " " で囲みます）`));
+
+  const value = (node) => {
+    switch (node.type) {
+      case 'value': return node.value;
+      case 'name': return lookup(node.name, node.line);
+      case 'not': return !value(node.arg);
+      case 'unary': {
+        const v = value(node.arg);
+        if (typeof v !== 'number') fail(node.line, `${typeName(v)}に「${node.op}」は付けられません`);
+        return node.op === '-' ? integer(-v, node.line) : v;
+      }
+      case 'compare': {
+        let left = value(node.first);
+        for (const { op, right, line } of node.rest) {
+          const r = value(right);
+          if (!compare(op, left, r, line)) return false;
+          left = r;
+        }
+        return true;
+      }
+      default: {
+        const left = value(node.left);
+        // and / or は Python と同じく、True/False ではなく値そのものを返す
+        if (node.op === 'and') return left ? value(node.right) : left;
+        if (node.op === 'or') return left || value(node.right);
+        return calculate(node.op, left, value(node.right), node.line);
+      }
+    }
+  };
+
+  const block = (body) => {
+    for (const node of body) {
+      tick(node.line);
+      if (node.type === 'assign') {
+        const v = value(node.value);
+        vars.set(node.name, node.op === '=' ? v : calculate(node.op[0], lookup(node.name, node.line), v, node.line));
+      } else if (node.type === 'print') {
+        const out = `${node.args.map((a) => show(value(a))).join(' ')}\n`;
+        size += out.length;
+        if (output.length >= LIMITS.lines || size > LIMITS.output) fail(node.line, '表示が多すぎるので止めました');
+        output.push(out);
+      } else if (node.type === 'if') {
+        const hit = node.branches.find((b) => value(b.test));
+        block(hit ? hit.body : node.orelse || []);
+      } else {
+        const n = node.args.map(value);
+        if (n.some((v) => typeof v !== 'number')) fail(node.line, 'range には数を入れます');
+        const [start, stop, step] = n.length === 1 ? [0, n[0], 1] : [n[0], n[1], n[2] ?? 1];
+        if (step === 0) fail(node.line, 'range の3番目（間隔）は0にできません');
+        for (let i = start; step > 0 ? i < stop : i > stop; i += step) {
+          tick(node.line);
+          vars.set(node.name, i);
+          block(node.body);
+        }
+      }
+    }
+  };
+  block(program);
+}
+
+/** 実行して、表示された文字とエラーを返す。エラーの前に表示した分は残る */
+export function run(source) {
+  const output = [];
+  let program = [];
+  let error = null;
+  try {
+    program = parse(source);
+    execute(program, output);
+  } catch (e) {
+    if (!(e instanceof MiniError)) throw e;
+    error = { line: e.line, message: e.message };
+  }
+  return { output: output.join(''), error, features: features(program) };
+}
