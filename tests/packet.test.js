@@ -11,8 +11,13 @@ test('「@」より前は行き先ではない', () => {
   assert.equal(hostOf('https://www.example.com@evil.example.net/login'), 'evil.example.net');
 });
 
+test('ブラウザと同じく「\\」は区切りとして扱う', () => {
+  assert.equal(hostOf('https://evil.example.net\\@www.example.com/login'), 'evil.example.net');
+  assert.equal(hostOf('evil.example.net\\@www.example.com'), 'evil.example.net');
+});
+
 test('ドメイン名の形でない入力は受け付けない', () => {
-  for (const bad of ['', 'localhost', 'https://', 'a b.com', 'javascript:alert(1)', '-a.example.com', '192.168.0.1', `${'a'.repeat(64)}.com`]) {
+  for (const bad of ['', 'ftp://example.com/', 'localhost', 'https://', 'a b.com', 'javascript:alert(1)', '-a.example.com', '192.168.0.1', `${'a'.repeat(64)}.com`]) {
     assert.equal(hostOf(bad), null, bad);
   }
 });

@@ -1,7 +1,15 @@
 /** URLからホスト名を取り出す。ドメイン名の形でなければ null */
 export function hostOf(url) {
-  const authority = String(url).trim().replace(/^https?:\/\//i, '').split(/[/?#]/)[0];
-  const host = authority.split('@').pop().replace(/:\d+$/, '').toLowerCase();
+  const text = String(url).trim();
+  let host;
+  try {
+    // ブラウザと同じ解釈にする（例: 「\」は「/」扱い）。自前の文字列分割はしない
+    const parsed = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `https://${text}`);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    host = parsed.hostname;
+  } catch {
+    return null;
+  }
   return /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/.test(host) ? host : null;
 }
 
