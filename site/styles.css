@@ -286,3 +286,9 @@ pre.code {
 .lab-node { fill: var(--panel); stroke: var(--accent); stroke-width: 3; }
 .lab-dot { fill: var(--brand); transition: transform .8s ease-in-out; }
 .lab-dot.there { transform: translateX(220px); }
+.bits { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin-top: 12px; }
+.bit { display: grid; justify-items: center; padding: 10px 0; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); cursor: pointer; transition: background .2s; }
+.bit b { font-size: 22px; }
+.bit small { font-size: 11px; color: var(--muted); }
+.bit[aria-checked="true"] { border-color: var(--brand); background: var(--easy); }
+.bit-swatch { display: block; width: 100%; height: 39px; fill: var(--rgb, #000); border: 1px solid var(--line); border-radius: 8px; }
