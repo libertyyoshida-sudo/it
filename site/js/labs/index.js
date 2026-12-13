@@ -10,7 +10,8 @@ import { sheet } from './sheet.js';
 import { shortcuts } from './shortcuts.js';
 import { rpa } from './rpa.js';
 import { nextword } from './nextword.js';
+import { webmap } from './webmap.js';
 
-export const LABS = [binary, packet, keys, phishing, sort, blocks, sheet, shortcuts, rpa, nextword];
+export const LABS = [binary, packet, keys, phishing, sort, blocks, sheet, shortcuts, rpa, nextword, webmap];
 export const LAB_BY_ID = Object.fromEntries(LABS.map((l) => [l.id, l]));
 export const labsForCard = (cardId) => LABS.filter((l) => l.cards.includes(cardId));

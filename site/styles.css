@@ -281,6 +281,7 @@ pre.code {
 .drill .choices { margin-top: 8px; }
 
 /* ---- 体験ラボ ---- */
+.route { align-items: center; font-size: 13px; font-weight: 700; }
 .probs { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 6px; }
 .probs li { display: grid; grid-template-columns: 7em 1fr 4.5em; gap: 8px; align-items: center; font-size: 13px; font-weight: 700; }
 .probs .track { height: 12px; border-radius: 6px; background: var(--bg); overflow: hidden; }
