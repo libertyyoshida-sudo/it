@@ -66,3 +66,9 @@ test('文字の数字・空のセル・型の違う比較は Excel に合わせ�
   assert.equal(value('=A1&"x"'), 'x');
   assert.equal(value('=SUM(A1,A2)', { A1: '見出し', A2: 5 }), 5);
 });
+
+test('関数名と「(」の間に空白があっても正解になる', () => {
+  for (const s of sheet.steps.filter((x) => x.use)) {
+    assert.equal(judge(s, apply(s, s.answer.replace('(', ' ('), true)).ok, true, s.id);
+  }
+});

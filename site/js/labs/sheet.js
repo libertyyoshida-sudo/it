@@ -30,7 +30,8 @@ export function judge(step, cells) {
   const values = step.expected.map((_, k) => evaluate(cells, `${col}${row + k}`));
   const error = values.find((v) => typeof v === 'string' && v.startsWith('#'));
   if (error) return { ok: false, message: `${error} が出ました。つづり・かっこ・セル番地を確かめよう。` };
-  if (step.use && !formula.includes(`${step.use}(`)) return { ok: false, message: `${step.use} 関数を使ってみよう。` };
+  // 計算器と同じく、関数名と「(」の間の空白は許す
+  if (step.use && !new RegExp(`(?<![A-Z])${step.use}\\s*\\(`).test(formula)) return { ok: false, message: `${step.use} 関数を使ってみよう。` };
   if (values[0] !== step.expected[0]) return { ok: false, message: `${step.target} の結果がお題と違います。` };
   if (values.some((v, k) => v !== step.expected[k])) {
     const copied = step.expected.every((_, k) => cells[`${col}${row + k}`] !== undefined);
