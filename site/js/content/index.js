@@ -6,6 +6,7 @@ import ip from './ip.js';
 import automation from './automation.js';
 import sg from './sg.js';
 import fe from './fe.js';
+import devtools from './devtools.js';
 import cloud from './cloud.js';
 import webdev from './webdev.js';
 import genai from './genai.js';
@@ -22,6 +23,7 @@ export const CARDS = [
   ...withStage('ip', automation),
   ...withStage('sg', sg),
   ...withStage('fe', fe),
+  ...withStage('devtools', devtools),
   ...withStage('cloud', cloud),
   ...withStage('cloud', webdev),
   ...withStage('genai', genai),
