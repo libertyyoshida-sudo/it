@@ -37,6 +37,13 @@ test('最初は ITパスポートだけ開いていて、60%こなすと次が�
   assert.deepEqual(unlockedStages(CARDS, {}, { all: true }), STAGE_IDS);
 });
 
+test('教材が増えて割合が下がっても、到達したステージや学んだステージは閉じない', () => {
+  const sg = CARDS.find((c) => c.stage === 'sg');
+  assert.deepEqual(unlockedStages(CARDS, { [sg.id]: learned() }), ['ip', 'sg']);
+  assert.deepEqual(unlockedStages(CARDS, {}, { keep: ['fe'] }), ['ip', 'sg', 'fe']);
+  assert.deepEqual(unlockedStages(CARDS, {}, { keep: [null, 'no-such'] }), ['ip']);
+});
+
 test('stageProgress は覚えた数を数える', () => {
   const ip = CARDS.filter((c) => c.stage === 'ip');
   const p = stageProgress(CARDS, { [ip[0].id]: learned() });

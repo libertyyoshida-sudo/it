@@ -79,7 +79,21 @@ function updateTopbar() {
   document.body.classList.toggle('in-session', r === 'learn' && !!session);
 }
 
-const unlocked = () => unlockedStages(CARDS, state.cards, { all: state.unlockAll });
+function unlocked() {
+  const keep = [
+    state.reached,
+    ...Object.keys(state.labs).map((id) => LAB_BY_ID[id].stage),
+    ...Object.keys(state.drills).map((id) => SCENARIO_BY_ID[id].stage),
+    ...Object.keys(state.dojo).map((id) => TASK_BY_ID[id].stage),
+  ];
+  const open = unlockedStages(CARDS, state.cards, { all: state.unlockAll, keep });
+  // 経験者モードの全解放は記録しない
+  if (!state.unlockAll && open.length > 1 && state.reached !== currentStage(open)) {
+    state.reached = currentStage(open);
+    persist();
+  }
+  return open;
+}
 
 // ---- ホーム ----
 function viewHome() {

@@ -71,16 +71,18 @@ export function stageProgress(cards, states) {
   return out;
 }
 
-/** 開いているステージのID。前のステージを UNLOCK_RATIO 以上こなすと次が開く */
-export function unlockedStages(cards, states, { all = false } = {}) {
+/**
+ * 開いているステージのID。前のステージを UNLOCK_RATIO 以上こなすと次が開く。
+ * 教材が増えても閉じないように、学んだカードのあるステージと keep のステージまでは開いたままにする。
+ */
+export function unlockedStages(cards, states, { all = false, keep = [] } = {}) {
   if (all) return [...STAGE_IDS];
   const prog = stageProgress(cards, states);
-  const open = [STAGES[0].id];
-  for (let i = 1; i < STAGES.length; i++) {
-    if (prog[STAGES[i - 1].id].ratio >= UNLOCK_RATIO) open.push(STAGES[i].id);
-    else break;
-  }
-  return open;
+  let top = 0;
+  while (top + 1 < STAGES.length && prog[STAGES[top].id].ratio >= UNLOCK_RATIO) top++;
+  const studied = cards.filter((c) => states[c.id]).map((c) => c.stage);
+  top = Math.max(top, ...[...studied, ...keep].map((id) => STAGE_IDS.indexOf(id)));
+  return STAGE_IDS.slice(0, top + 1);
 }
 
 /** 今いるステージ（開いている中で一番先） */
