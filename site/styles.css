@@ -280,6 +280,15 @@ pre.code {
 .drill .choices { margin-top: 8px; }
 
 /* ---- 体験ラボ ---- */
+.zones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.zone { display: grid; gap: 6px; align-content: start; min-height: 84px; padding: 10px 6px; border-radius: 14px; border: 2px dashed var(--line); background: var(--bg); font-size: 12px; cursor: pointer; }
+.zone b { font-size: 22px; }
+.zone-box { grid-column: 1 / -1; min-height: 72px; }
+.zone-box b { font-size: 16px; }
+.tray { display: flex; justify-content: center; min-height: 52px; margin-top: 12px; }
+.drag-item { position: relative; z-index: 5; padding: 12px 18px; border-radius: 14px; border: 2px solid var(--brand); background: var(--easy); font-weight: 800; cursor: grab; touch-action: none; user-select: none; transform: translate(var(--dx, 0), var(--dy, 0)); transition: transform .2s; }
+.drag-item.dragging { cursor: grabbing; transition: none; box-shadow: var(--shadow); }
+.drag-item[aria-pressed="true"] { border-color: var(--accent); background: var(--mania); }
 .lab-input { width: 100%; margin: 12px 0 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); }
 .lab-device { cursor: pointer; }
 .packet { fill: var(--brand); pointer-events: none; }
