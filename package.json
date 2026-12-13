@@ -1,0 +1,16 @@
+{
+  "name": "it-quest",
+  "version": "0.1.0",
+  "private": true,
+  "description": "IT・AIを1日5分から実務レベルまで。ITパスポート→基本情報→生成AIパスポート→G検定→E検定を楽しく進める学習アプリ（ログイン不要の静的版）",
+  "type": "module",
+  "license": "UNLICENSED",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\"",
+    "check:static": "node scripts/check-static.mjs",
+    "check": "npm run check:static && npm test",
+    "build": "node scripts/build-pages.mjs",
+    "serve": "python3 -m http.server 8080 --directory site"
+  }
+}

@@ -1,0 +1,461 @@
+// UI層。動的な文字列は必ず textContent で入れる（innerHTML 禁止: scripts/check-static.mjs で検査）。
+import { CARDS, CARD_BY_ID } from './content/index.js';
+import { STAGES, STAGE_BY_ID, DOMAINS, UNLOCK_RATIO } from './stages.js';
+import { CHARACTER_BY_ID, EXPLAINER, greeting } from './characters.js';
+import { newCard, review, isMastered } from './srs.js';
+import { XP, SESSION_MINUTES, dayKey, streak, levelInfo, stageProgress, unlockedStages, currentStage, planSession, ratingOf, weakDomains, shuffleChoices, isLearned } from './progress.js';
+import { TASKS, TASK_BY_ID, ELEMENTS, scorePrompt, rank } from './dojo.js';
+import { load, save, emptyState, THEMES } from './store.js';
+
+// ---- 保存 ----
+function getStorage() {
+  try {
+    return window.localStorage;
+  } catch {
+    const mem = new Map();
+    return { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)) };
+  }
+}
+const storage = getStorage();
+let state = load(storage);
+const persist = () => save(storage, state);
+const today = () => dayKey(new Date());
+const rng = Math.random;
+
+// ---- DOM helper（Polyglottery と同じ形） ----
+function h(tag, props = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, '');
+    else if (v !== false && v != null) el.setAttribute(k, String(v));
+  }
+  for (const c of children.flat()) {
+    if (c == null || c === false) continue;
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+const root = document.getElementById('app');
+function render(...nodes) {
+  root.replaceChildren(...nodes.filter(Boolean));
+  updateTopbar();
+  window.scrollTo(0, 0);
+}
+const go = (hash) => {
+  if (location.hash === hash) route();
+  else location.hash = hash;
+};
+const bar = (ratio, label) => {
+  const el = h('div', { class: 'bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(ratio * 100)), 'aria-label': label });
+  const fill = h('span');
+  fill.style.setProperty('--w', `${Math.round(Math.min(1, ratio) * 100)}%`);
+  el.append(fill);
+  return el;
+};
+const chip = (text, cls = '') => h('span', { class: `chip ${cls}` }, text);
+
+/** キャラの吹き出し */
+function bubble(charId, text, extra = '') {
+  const c = CHARACTER_BY_ID[charId];
+  return h('div', { class: `bubble ${c.style} ${extra}` },
+    h('div', { class: 'avatar', 'aria-hidden': 'true' }, c.icon),
+    h('div', { class: 'bubble-body' }, h('div', { class: 'who' }, c.name, h('small', {}, c.role)), h('p', {}, text)));
+}
+
+function updateTopbar() {
+  const lv = levelInfo(state.xp);
+  document.getElementById('stat-streak').textContent = String(streak(state.days, today()));
+  document.getElementById('stat-level').textContent = String(lv.level);
+  document.documentElement.setAttribute('data-theme', state.theme);
+  const r = (location.hash || '#/').split('/')[1] || '';
+  for (const a of document.querySelectorAll('.tabbar a')) a.classList.toggle('active', a.getAttribute('href') === `#/${r}`);
+  document.body.classList.toggle('in-session', r === 'learn' && !!session);
+}
+
+const unlocked = () => unlockedStages(CARDS, state.cards, { all: state.unlockAll });
+
+// ---- ホーム ----
+function viewHome() {
+  const lv = levelInfo(state.xp);
+  const open = unlocked();
+  const cur = STAGE_BY_ID[currentStage(open)];
+  const prog = stageProgress(CARDS, state.cards);
+  const mins = state.minutesByDay[today()] || 0;
+  const st = streak(state.days, today());
+  const due = CARDS.filter((c) => state.cards[c.id] && state.cards[c.id].due <= Date.now() && open.includes(c.stage)).length;
+  const who = ['hinata', 'kernel', 'mirai'][Math.floor(rng() * 3)];
+
+  const goalPicker = h('div', { class: 'goal-picker', role: 'radiogroup', 'aria-label': '今日の学習時間' },
+    SESSION_MINUTES.map((m) => h('button', {
+      type: 'button', class: `goal ${state.goal === m ? 'on' : ''}`, role: 'radio', 'aria-checked': String(state.goal === m),
+      onclick: () => { state.goal = m; persist(); render(viewHome()); },
+    }, m >= 60 ? `${m / 60}時間` : `${m}分`)));
+
+  const hero = h('section', { class: 'hero' },
+    h('p', { class: 'eyebrow' }, `いまのステージ ${cur.icon} ${cur.name}`),
+    h('h1', {}, mins > 0 ? '今日もナイス！' : '今日の5分、', h('span', {}, mins > 0 ? 'もう少しいく？' : 'はじめよう')),
+    bubble(who, greeting(who, rng)),
+    goalPicker,
+    h('button', { type: 'button', class: 'btn btn-primary big', onclick: () => startSession({ minutes: state.goal }) },
+      `▶ ${state.goal >= 60 ? `${state.goal / 60}時間` : `${state.goal}分`}コースをはじめる`),
+    h('p', { class: 'hint' }, due > 0 ? `復習の時期が来たカードが ${due} 枚あります。先に出題します。` : '新しいカードと復習カードを、ちょうどいい割合で出題します。'));
+
+  const kpis = h('section', { class: 'kpis' },
+    kpi('📅', '連続日数', `${st}`, '日', st > 0 ? '途切れさせないのがいちばんの近道' : '今日から1日目'),
+    kpi('⭐', `Lv.${lv.level}`, lv.title, '', null, bar(lv.into / lv.need, '次のレベルまで')),
+    kpi('⏱️', '今日の学習', `${mins}`, '分', mins >= 60 ? 'はまってますね！' : '5分でも立派な一歩'),
+    kpi('🎯', '正答率', state.answers ? `${Math.round((state.correct / state.answers) * 100)}` : '-', state.answers ? '%' : '', `${state.answers}問に挑戦`));
+
+  const road = h('section', { class: 'card roadmap' },
+    h('div', { class: 'card-head' }, h('h2', {}, 'レベルアップの道'), h('p', { class: 'sub' }, `前のステージを${Math.round(UNLOCK_RATIO * 100)}%こなすと、次が自然に開きます`)),
+    h('ol', { class: 'stages' }, STAGES.map((s) => {
+      const p = prog[s.id];
+      const isOpen = open.includes(s.id);
+      return h('li', { class: `stage ${isOpen ? 'open' : 'locked'} ${s.id === cur.id ? 'current' : ''}` },
+        h('div', { class: 'stage-icon', 'aria-hidden': 'true' }, isOpen ? s.icon : '🔒'),
+        h('div', { class: 'stage-body' },
+          h('div', { class: 'stage-name' }, s.name, s.id === cur.id ? chip('いまここ', 'now') : null),
+          h('div', { class: 'stage-goal' }, s.goal),
+          bar(p.ratio, `${s.name}の進み具合`),
+          h('div', { class: 'stage-meta' }, `覚えた ${p.learned}/${p.total}　定着 ${p.mastered}`)),
+        isOpen ? h('button', { type: 'button', class: 'btn small', onclick: () => startSession({ minutes: state.goal, stages: [s.id] }) }, 'このステージ') : null);
+    })));
+
+  const weak = weakDomains(CARDS, state.cards);
+  const weakBox = weak.length
+    ? h('section', { class: 'card pad' },
+      h('h2', {}, '苦手を5分で克服'),
+      bubble('hinata', `「${DOMAINS[weak[0]]}」でつまずいてるみたい。ここだけ集中してやってみよう！`),
+      h('div', { class: 'row' }, weak.map((d) => h('button', { type: 'button', class: 'btn', onclick: () => startSession({ minutes: 5, focus: d }) }, `${DOMAINS[d]}を5分`))))
+    : null;
+
+  const dojo = h('section', { class: 'card pad dojo-teaser' },
+    h('h2', {}, '🥋 AI道場'),
+    bubble('mirai', '知識を覚えたら、実際にAIへ頼んでみましょう。プロンプトを書くと採点します。そのままChatGPT・Claude・Geminiに貼って試せます。'),
+    h('a', { class: 'btn', href: '#/dojo' }, 'お題を見る'));
+
+  return h('div', { class: 'page' }, hero, kpis, road, weakBox, dojo);
+}
+
+function kpi(icon, label, value, unit, foot, extra = null) {
+  return h('div', { class: 'kpi card' },
+    h('div', { class: 'kpi-top' }, h('span', { class: 'kpi-label' }, label), h('span', { class: 'kpi-icon', 'aria-hidden': 'true' }, icon)),
+    h('div', { class: 'kpi-value' }, value, unit ? h('small', {}, unit) : null),
+    extra, foot ? h('div', { class: 'kpi-foot' }, foot) : null);
+}
+
+// ---- 学習セッション ----
+let session = null;
+
+function startSession({ minutes = 5, stages = null, focus = null, exclude = [] } = {}) {
+  const open = stages || unlocked();
+  const queue = planSession(CARDS, state.cards, Date.now(), { minutes, unlocked: open, focus, exclude });
+  if (!queue.length) {
+    render(h('div', { class: 'page' }, h('section', { class: 'card pad' },
+      bubble('kernel', 'ふむ、この範囲は今出せるカードがもう無い。復習の時期が来るまで待つか、別のステージに進むのじゃ。'),
+      h('a', { class: 'btn btn-primary', href: '#/' }, 'ホームへ'))));
+    return;
+  }
+  session = {
+    queue, i: 0, minutes, stages, focus, startedAt: Date.now(), correct: 0, gained: 0, done: [],
+    beforeLevel: levelInfo(state.xp).level, beforeOpen: unlocked(),
+    phase: null, pick: null, shuffled: null,
+  };
+  enterCard();
+  go('#/learn');
+}
+
+function enterCard() {
+  const id = session.queue[session.i];
+  session.phase = state.cards[id] ? 'quiz' : 'lesson';
+  session.pick = null;
+  const c = CARD_BY_ID[id];
+  session.shuffled = shuffleChoices(c.choices, c.a, rng);
+}
+
+function explainers(c, { open = state.voice } = {}) {
+  const wrap = h('div', { class: 'explainers' });
+  const showEasy = open === 'both' || open === 'easy';
+  const showMania = open === 'both' || open === 'mania';
+  const block = (key, show) => {
+    const ch = EXPLAINER[key];
+    const d = h('details', { class: `explain ${key}`, open: show });
+    d.append(h('summary', {}, `${ch.icon} ${ch.name}の説明`), bubble(ch.id, c[key]));
+    return d;
+  };
+  wrap.append(block('easy', showEasy), block('mania', showMania), block('practice', true));
+  return wrap;
+}
+
+function cardHeader(c) {
+  const s = STAGE_BY_ID[c.stage];
+  return h('div', { class: 'card-tags' }, chip(`${s.icon} ${s.short}`, `st-${s.id}`), chip(DOMAINS[c.domain]), state.cards[c.id] ? chip('復習', 'review') : chip('NEW', 'new'));
+}
+
+function viewLearn() {
+  if (!session) {
+    return h('div', { class: 'page' }, h('section', { class: 'card pad' },
+      bubble('hinata', 'どれくらいやる？5分だけでも十分だよ。'),
+      h('div', { class: 'row' }, SESSION_MINUTES.map((m) => h('button', { type: 'button', class: 'btn', onclick: () => startSession({ minutes: m }) }, m >= 60 ? `${m / 60}時間` : `${m}分`)))));
+  }
+  if (session.i >= session.queue.length) return viewSummary();
+  const c = CARD_BY_ID[session.queue[session.i]];
+  const progress = h('div', { class: 'session-top' },
+    h('button', { type: 'button', class: 'btn quiet', onclick: () => finishSession() }, '✕ おわる'),
+    bar(session.i / session.queue.length, 'セッションの進み具合'),
+    h('span', { class: 'count' }, `${session.i + 1}/${session.queue.length}`));
+
+  if (session.phase === 'lesson') {
+    return h('div', { class: 'page' }, progress, h('section', { class: 'card pad lesson' },
+      cardHeader(c), h('h1', {}, c.title), explainers(c),
+      h('button', { type: 'button', class: 'btn btn-primary big', onclick: () => { session.phase = 'quiz'; render(viewLearn()); } }, 'わかった！クイズへ')));
+  }
+
+  const { choices, answer } = session.shuffled;
+  const answered = session.pick != null;
+  const correct = answered && session.pick === answer;
+  const list = h('div', { class: 'choices' }, choices.map((text, i) => h('button', {
+    type: 'button',
+    class: `choice ${answered && i === answer ? 'right' : ''} ${answered && i === session.pick && !correct ? 'wrong' : ''}`,
+    disabled: answered,
+    onclick: () => answer_(i),
+  }, h('span', { class: 'mark', 'aria-hidden': 'true' }, 'ABCD'[i]), text)));
+
+  const parts = [cardHeader(c), h('h2', { class: 'q' }, c.q), list];
+  if (answered) {
+    parts.push(h('div', { class: `feedback ${correct ? 'ok' : 'ng'}`, role: 'status' },
+      h('strong', {}, correct ? '⭕ 正解！' : '❌ おしい！'), h('p', {}, c.why)));
+    parts.push(correct ? bubble('hinata', pickLine(['いいね！その調子。', 'さすが！ちゃんと身についてるね。', '完璧！次もいこう。'])) : bubble('kernel', pickLine(['誤答は最良の教材じゃ。説明を読み直すのじゃ。', '間違えたカードは10分後にもう一度出す。それが記憶の定着というものじゃ。'])));
+    parts.push(h('h3', { class: 'mini' }, `「${c.title}」の解説`), explainers(c, { open: correct ? 'none' : state.voice }));
+    const row = h('div', { class: 'row end' });
+    if (correct) row.append(h('button', { type: 'button', class: 'btn', onclick: () => next({ easy: true }) }, '楽勝（次は間を空ける）'));
+    row.append(h('button', { type: 'button', class: 'btn btn-primary', onclick: () => next({ easy: false }) }, session.i + 1 < session.queue.length ? '次へ →' : '結果を見る'));
+    parts.push(row);
+  }
+  return h('div', { class: 'page' }, progress, h('section', { class: 'card pad quiz' }, ...parts));
+}
+
+const pickLine = (lines) => lines[Math.floor(rng() * lines.length)];
+
+function answer_(i) {
+  session.pick = i;
+  render(viewLearn());
+}
+
+function next({ easy }) {
+  const id = session.queue[session.i];
+  const correct = session.pick === session.shuffled.answer;
+  const now = Date.now();
+  const wasNew = !state.cards[id];
+  state.cards[id] = review(state.cards[id] || newCard(now), ratingOf({ correct, easy }), now);
+  const xp = (correct ? XP.correct : XP.wrong) + (wasNew ? XP.lesson : 0);
+  state.xp += xp;
+  state.answers += 1;
+  if (correct) state.correct += 1;
+  session.gained += xp;
+  if (correct) session.correct += 1;
+  session.done.push(id);
+  if (!state.days.includes(today())) state.days.push(today());
+  persist();
+  session.i += 1;
+  if (session.i < session.queue.length) enterCard();
+  else finishSession({ complete: true });
+  render(viewLearn());
+}
+
+function finishSession({ complete = false } = {}) {
+  if (!session) return;
+  if (!session.finished) {
+    const mins = Math.max(session.done.length ? 1 : 0, Math.round((Date.now() - session.startedAt) / 60000));
+    state.minutesByDay[today()] = Math.min(1440, (state.minutesByDay[today()] || 0) + mins);
+    if (complete) {
+      state.xp += XP.sessionBonus;
+      session.gained += XP.sessionBonus;
+    }
+    session.finished = true;
+    session.i = session.queue.length;
+    persist();
+  }
+  if (!complete) render(viewLearn());
+}
+
+function viewSummary() {
+  const s = session;
+  const lv = levelInfo(state.xp);
+  const leveled = lv.level > s.beforeLevel;
+  const nowOpen = unlocked();
+  const newly = nowOpen.filter((id) => !s.beforeOpen.includes(id));
+  const total = s.done.length;
+  const more = () => startSession({ minutes: 5, stages: s.stages, focus: s.focus, exclude: [] });
+  return h('div', { class: 'page' }, h('section', { class: 'card pad summary' },
+    h('h1', {}, total ? '🎉 おつかれさま！' : 'また今度！'),
+    h('div', { class: 'big-stats' },
+      h('div', {}, h('b', {}, `${s.correct}/${total}`), h('span', {}, '正解')),
+      h('div', {}, h('b', {}, `+${s.gained}`), h('span', {}, 'XP')),
+      h('div', {}, h('b', {}, `${streak(state.days, today())}`), h('span', {}, '日連続'))),
+    leveled ? h('div', { class: 'levelup' }, `⬆ レベルアップ！ Lv.${lv.level}「${lv.title}」`) : null,
+    newly.map((id) => h('div', { class: 'levelup unlock' }, `🔓 新ステージ解放：${STAGE_BY_ID[id].icon} ${STAGE_BY_ID[id].name}`)),
+    total ? bubble('mirai', total >= 10 ? '今日覚えた用語を1つ、AIに「小学生にも分かるように説明して」と頼んで、自分の説明と比べてみましょう。' : '今日の1問を、誰かに説明できたら本物です。明日も5分だけやりましょう。') : bubble('hinata', '開いただけでもえらい！明日また来てね。'),
+    h('div', { class: 'row' },
+      h('button', { type: 'button', class: 'btn btn-primary', onclick: more }, '🔥 もう5分'),
+      h('a', { class: 'btn', href: '#/dojo' }, '🥋 AI道場で実践'),
+      h('button', { type: 'button', class: 'btn quiet', onclick: () => { session = null; go('#/'); } }, 'ホームへ'))));
+}
+
+// ---- AI道場 ----
+function viewDojo() {
+  const open = unlocked();
+  return h('div', { class: 'page' },
+    h('section', { class: 'hero slim' }, h('p', { class: 'eyebrow' }, 'AI道場'), h('h1', {}, 'AIに', h('span', {}, '頼む力'), 'をきたえる'),
+      bubble('mirai', 'お題に合わせてプロンプトを書くと、「役割・背景・依頼・条件・出力形式・確かめ方」の6要素で採点します。書いたら実際のAIに貼って、答えの違いを体験してください。')),
+    h('div', { class: 'tasks' }, TASKS.map((t) => {
+      const isOpen = open.includes(t.stage);
+      const best = state.dojo[t.id];
+      return h(isOpen ? 'a' : 'div', { class: `card task ${isOpen ? '' : 'locked'}`, href: isOpen ? `#/dojo/${t.id}` : null },
+        h('div', { class: 'card-tags' }, chip(`${STAGE_BY_ID[t.stage].icon} ${STAGE_BY_ID[t.stage].short}`, `st-${t.stage}`), chip(t.tool), best != null ? chip(`最高 ${best}点`, 'new') : null),
+        h('h3', {}, isOpen ? t.title : `🔒 ${t.title}`),
+        h('p', { class: 'sub' }, isOpen ? t.situation : `「${STAGE_BY_ID[t.stage].name}」ステージが開くと挑戦できます`));
+    })));
+}
+
+function viewDojoTask(id) {
+  const t = TASK_BY_ID[id];
+  if (!t || !unlocked().includes(t.stage)) return viewDojo();
+  const area = h('textarea', { id: 'prompt', rows: '9', maxlength: '4000', placeholder: 'ここにプロンプトを書いてみよう', 'aria-label': 'プロンプト' });
+  const result = h('div', { class: 'dojo-result', 'aria-live': 'polite' });
+  const sample = h('details', { class: 'sample' }, h('summary', {}, 'お手本を見る（書いてから見るのがおすすめ）'), h('pre', {}, t.sample));
+  const copyBtn = h('button', { type: 'button', class: 'btn', onclick: async () => {
+    try {
+      await navigator.clipboard.writeText(area.value);
+      copyBtn.textContent = '✅ コピーしました';
+    } catch {
+      area.select();
+      copyBtn.textContent = '選択しました（Ctrl/Cmd+Cでコピー）';
+    }
+  } }, '📋 コピーしてAIで試す');
+  const grade = () => {
+    const r = scorePrompt(area.value);
+    const rk = rank(r.score);
+    const first = state.dojo[t.id] == null;
+    if (first || r.score > state.dojo[t.id]) {
+      if (first) state.xp += XP.dojo;
+      state.dojo[t.id] = r.score;
+      if (!state.days.includes(today())) state.days.push(today());
+      persist();
+      updateTopbar();
+    }
+    result.replaceChildren(
+      h('div', { class: 'score' }, h('b', {}, rk.label), h('span', {}, `${r.score}点`)),
+      h('p', {}, rk.comment),
+      h('ul', { class: 'elements' }, ELEMENTS.map((el) => h('li', { class: r.hits.includes(el.id) ? 'hit' : 'miss' }, `${r.hits.includes(el.id) ? '✅' : '⬜'} ${el.label}`))),
+      ...r.missing.slice(0, 2).map((el) => bubble('mirai', `「${el.label}」を足してみましょう。${el.hint}`)),
+      r.lengthOk ? null : bubble('hinata', 'もう少しだけ詳しく書いてみよう。40文字くらいあると伝わりやすいよ。'));
+  };
+  return h('div', { class: 'page' }, h('section', { class: 'card pad' },
+    h('a', { class: 'back', href: '#/dojo' }, '← お題一覧'),
+    h('div', { class: 'card-tags' }, chip(t.tool)),
+    h('h1', {}, t.title),
+    bubble('mirai', `状況: ${t.situation}`),
+    area,
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn btn-primary', onclick: grade }, '採点する'), copyBtn),
+    result, sample,
+    h('p', { class: 'note' }, '⚠ 実際のAIに貼るときは、本物の顧客名・社外秘・パスワードを入れないでください。採点はこの端末の中だけで行い、文章は外部に送信しません。')));
+}
+
+// ---- ずかん ----
+function viewZukan(filter = '') {
+  const open = unlocked();
+  const list = h('div', { class: 'zukan-list' });
+  const draw = (q) => {
+    const words = q.trim().toLowerCase();
+    const items = CARDS.filter((c) => !words || `${c.title}${c.easy}${c.mania}`.toLowerCase().includes(words));
+    list.replaceChildren(...STAGES.map((s) => {
+      const cards = items.filter((c) => c.stage === s.id);
+      if (!cards.length) return null;
+      return h('section', { class: 'card pad' }, h('h2', {}, `${s.icon} ${s.name}`),
+        h('ul', { class: 'terms' }, cards.map((c) => {
+          const st = state.cards[c.id];
+          const badge = isMastered(st) ? '🏅' : isLearned(st) ? '✅' : '・';
+          return h('li', {}, open.includes(s.id) ? h('a', { href: `#/zukan/${c.id}` }, `${badge} ${c.title}`) : h('span', { class: 'locked' }, `🔒 ${c.title}`));
+        })));
+    }).filter(Boolean));
+  };
+  const search = h('input', { type: 'search', placeholder: '用語をさがす（例: DNS、過学習）', 'aria-label': '用語をさがす', value: filter, oninput: (e) => draw(e.target.value) });
+  draw(filter);
+  return h('div', { class: 'page' },
+    h('section', { class: 'hero slim' }, h('p', { class: 'eyebrow' }, '用語ずかん'), h('h1', {}, '1つの用語を', h('span', {}, '3人の目線'), 'で'),
+      bubble('kernel', '易しい例え、正確な定義、実務での使い方。3つそろって初めて「分かった」と言えるのじゃ。'), search),
+    list);
+}
+
+function viewTerm(id) {
+  const c = CARD_BY_ID[id];
+  if (!c || !unlocked().includes(c.stage)) return viewZukan();
+  return h('div', { class: 'page' }, h('section', { class: 'card pad lesson' },
+    h('a', { class: 'back', href: '#/zukan' }, '← ずかん'),
+    cardHeader(c), h('h1', {}, c.title), explainers(c, { open: 'both' }),
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn btn-primary', onclick: () => {
+      session = { queue: [id], i: 0, minutes: 1, stages: null, focus: null, startedAt: Date.now(), correct: 0, gained: 0, done: [], beforeLevel: levelInfo(state.xp).level, beforeOpen: unlocked() };
+      enterCard();
+      session.phase = 'quiz';
+      go('#/learn');
+    } }, 'この用語でクイズ'))));
+}
+
+// ---- きろく・設定 ----
+function viewMe() {
+  const prog = stageProgress(CARDS, state.cards);
+  const last7 = [...Array(7)].map((_, k) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (6 - k));
+    const key = dayKey(d);
+    return { key, label: `${d.getMonth() + 1}/${d.getDate()}`, m: state.minutesByDay[key] || 0 };
+  });
+  const maxM = Math.max(5, ...last7.map((x) => x.m));
+  const week = h('div', { class: 'week' }, last7.map((x) => {
+    const col = h('div', { class: 'day' });
+    const b = h('span', { class: 'col', title: `${x.label} ${x.m}分` });
+    b.style.setProperty('--h', `${Math.round((x.m / maxM) * 100)}%`);
+    col.append(h('span', { class: 'mins' }, x.m ? `${x.m}` : ''), b, h('span', { class: 'lbl' }, x.label));
+    return col;
+  }));
+  const select = (label, value, options, onchange) => h('label', { class: 'field' }, h('span', {}, label),
+    h('select', { onchange: (e) => onchange(e.target.value) }, options.map(([v, t]) => h('option', { value: v, selected: v === value }, t))));
+  return h('div', { class: 'page' },
+    h('section', { class: 'card pad' }, h('h2', {}, '最近7日の学習（分）'), week),
+    h('section', { class: 'card pad' }, h('h2', {}, 'ステージ別'),
+      h('ul', { class: 'plain' }, STAGES.map((s) => h('li', {}, `${s.icon} ${s.name}　覚えた ${prog[s.id].learned}/${prog[s.id].total}・定着 ${prog[s.id].mastered}`)))),
+    h('section', { class: 'card pad settings' }, h('h2', {}, '設定'),
+      select('最初に開く解説', state.voice, [['both', 'ひなた先輩とカーネル博士の両方'], ['easy', 'ひなた先輩（やさしい例え）'], ['mania', 'カーネル博士（専門用語）']], (v) => { state.voice = v; persist(); }),
+      select('テーマ', state.theme, THEMES.map((t) => [t, { sunrise: '朝焼け', night: 'ナイト', forest: 'フォレスト', ocean: 'オーシャン' }[t]]), (v) => { state.theme = v; persist(); updateTopbar(); }),
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: state.unlockAll, onchange: (e) => { state.unlockAll = e.target.checked; persist(); } }), '経験者モード（全ステージを最初から開く）'),
+      h('button', { type: 'button', class: 'btn danger', onclick: (e) => {
+        if (e.currentTarget.dataset.armed !== '1') {
+          e.currentTarget.dataset.armed = '1';
+          e.currentTarget.textContent = 'もう一度押すと消えます';
+          return;
+        }
+        state = emptyState();
+        persist();
+        go('#/');
+      } }, '学習データをリセット')),
+    h('p', { class: 'note' }, '学習データはこの端末のブラウザにだけ保存され、外部には送信されません。'));
+}
+
+// ---- ルーター ----
+function route() {
+  const [, page, arg] = (location.hash || '#/').split('/');
+  if (page !== 'learn' && session && session.finished) session = null;
+  switch (page) {
+    case 'learn': return render(viewLearn());
+    case 'dojo': return render(arg ? viewDojoTask(arg) : viewDojo());
+    case 'zukan': return render(arg ? viewTerm(arg) : viewZukan());
+    case 'me': return render(viewMe());
+    default: return render(viewHome());
+  }
+}
+window.addEventListener('hashchange', route);
+document.getElementById('nav-home').addEventListener('click', () => go('#/'));
+route();

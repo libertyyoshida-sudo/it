@@ -1,0 +1,139 @@
+// 進み具合・レベル・連続日数・今日のメニュー。純粋関数のみ（DOMと時刻に依存しない。now や日付は引数で渡す）。
+import { STAGES, STAGE_IDS, UNLOCK_RATIO } from './stages.js';
+import { isMastered } from './srs.js';
+
+export const XP = { correct: 10, wrong: 3, lesson: 2, dojo: 15, sessionBonus: 20 };
+/** 1問あたりの目安（分）。5分 → 5問 */
+export const MINUTES_PER_CARD = 1;
+export const SESSION_MINUTES = [5, 15, 30, 60, 120];
+
+/** YYYY-MM-DD（端末のローカル日付） */
+export function dayKey(date) {
+  const p = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
+}
+
+function prevDay(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d) - 86400000);
+  return t.toISOString().slice(0, 10);
+}
+
+/** 連続日数。今日まだやっていなくても昨日までの連続は保つ */
+export function streak(days, today) {
+  const set = new Set(days);
+  let cur = set.has(today) ? today : prevDay(today);
+  let n = 0;
+  while (set.has(cur)) {
+    n += 1;
+    cur = prevDay(cur);
+  }
+  return n;
+}
+
+const TITLES = [
+  [1, 'IT見習い'],
+  [3, 'クリック職人'],
+  [5, 'ショートカット使い'],
+  [8, 'ITパスポーター'],
+  [12, 'コードリーダー'],
+  [16, 'エンジニアの卵'],
+  [20, 'プロンプト術士'],
+  [25, 'AIパイロット'],
+  [30, 'データサイエンティスト見習い'],
+  [36, 'ディープラーナー'],
+  [45, 'AIアーキテクト'],
+];
+
+/** レベルは経験値の平方根で伸びる（序盤は早く、後半はじっくり） */
+export function levelInfo(xp) {
+  const level = Math.floor(Math.sqrt(Math.max(0, xp) / 40)) + 1;
+  const base = 40 * (level - 1) ** 2;
+  const next = 40 * level ** 2;
+  const title = TITLES.filter(([lv]) => level >= lv).pop()[1];
+  return { level, title, into: xp - base, need: next - base };
+}
+
+/** カードを1回以上正解したか */
+export const isLearned = (st) => !!st && st.reps >= 1;
+
+/** ステージごとの進捗 { total, learned, mastered, ratio } */
+export function stageProgress(cards, states) {
+  const out = Object.fromEntries(STAGE_IDS.map((id) => [id, { total: 0, learned: 0, mastered: 0, ratio: 0 }]));
+  for (const c of cards) {
+    const p = out[c.stage];
+    if (!p) continue;
+    p.total += 1;
+    if (isLearned(states[c.id])) p.learned += 1;
+    if (isMastered(states[c.id])) p.mastered += 1;
+  }
+  for (const p of Object.values(out)) p.ratio = p.total ? p.learned / p.total : 0;
+  return out;
+}
+
+/** 開いているステージのID。前のステージを UNLOCK_RATIO 以上こなすと次が開く */
+export function unlockedStages(cards, states, { all = false } = {}) {
+  if (all) return [...STAGE_IDS];
+  const prog = stageProgress(cards, states);
+  const open = [STAGES[0].id];
+  for (let i = 1; i < STAGES.length; i++) {
+    if (prog[STAGES[i - 1].id].ratio >= UNLOCK_RATIO) open.push(STAGES[i].id);
+    else break;
+  }
+  return open;
+}
+
+/** 今いるステージ（開いている中で一番先） */
+export const currentStage = (unlocked) => unlocked[unlocked.length - 1];
+
+/**
+ * 今日のメニュー: 復習（期限が来たもの）を優先し、残りを新しいカードで埋める。
+ * 新しいカードは今のステージを中心に、前のステージの未学習分も混ぜる。
+ * @returns {string[]} カードID
+ */
+export function planSession(cards, states, now, { minutes = 5, unlocked, focus = null, exclude = [] } = {}) {
+  const count = Math.max(1, Math.round(minutes / MINUTES_PER_CARD));
+  const skip = new Set(exclude);
+  const open = new Set(unlocked);
+  const pool = cards.filter((c) => open.has(c.stage) && !skip.has(c.id) && (!focus || c.domain === focus));
+  const due = pool
+    .filter((c) => states[c.id] && states[c.id].due <= now)
+    .sort((a, b) => states[a.id].due - states[b.id].due)
+    .map((c) => c.id);
+  const reviewSlots = Math.min(due.length, Math.ceil(count * 0.6));
+  const order = new Map(unlocked.map((s, i) => [s, i]));
+  const fresh = pool
+    .filter((c) => !states[c.id])
+    .sort((a, b) => order.get(a.stage) - order.get(b.stage))
+    .map((c) => c.id);
+  const picked = [...due.slice(0, reviewSlots), ...fresh.slice(0, count - reviewSlots)];
+  // 新しいカードが尽きたら、残りの復習で埋める
+  for (const id of due.slice(reviewSlots)) if (picked.length < count) picked.push(id);
+  return picked;
+}
+
+/** 回答結果を SRS の評価に変換 */
+export function ratingOf({ correct, easy = false }) {
+  if (!correct) return 'again';
+  return easy ? 'easy' : 'good';
+}
+
+/** 苦手分野: 間違い（lapses）が多い分野の上位 */
+export function weakDomains(cards, states, limit = 3) {
+  const score = {};
+  for (const c of cards) {
+    const st = states[c.id];
+    if (st && st.lapses > 0) score[c.domain] = (score[c.domain] || 0) + st.lapses;
+  }
+  return Object.entries(score).sort((a, b) => b[1] - a[1]).slice(0, limit).map(([d]) => d);
+}
+
+/** 選択肢を決まった乱数で並べ替え、正解の新しい位置も返す */
+export function shuffleChoices(choices, answer, rng) {
+  const idx = choices.map((_, i) => i);
+  for (let i = idx.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [idx[i], idx[j]] = [idx[j], idx[i]];
+  }
+  return { choices: idx.map((i) => choices[i]), answer: idx.indexOf(answer) };
+}
