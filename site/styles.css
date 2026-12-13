@@ -280,12 +280,31 @@ pre.code {
 .drill .choices { margin-top: 8px; }
 
 /* ---- 体験ラボ ---- */
+.lab-input { width: 100%; margin: 12px 0 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); }
+.lab-device { cursor: pointer; }
+.packet { fill: var(--brand); pointer-events: none; }
+.packet.go-dns { transform: translate(35px, 110px); animation: go-dns 2.4s ease-in-out; }
+.packet.go-request { transform: translate(285px, 110px); animation: go-request 1.6s ease-in-out; }
+.packet.go-response { transform: translate(35px, 110px); animation: go-response 1.6s ease-in-out; }
+@keyframes go-dns {
+  0%, 100% { transform: translate(35px, 110px); }
+  25%, 75% { transform: translate(120px, 110px); }
+  50% { transform: translate(205px, 35px); }
+}
+@keyframes go-request {
+  0% { transform: translate(35px, 110px); }
+  40% { transform: translate(120px, 110px); }
+  100% { transform: translate(285px, 110px); }
+}
+@keyframes go-response {
+  0% { transform: translate(285px, 110px); }
+  60% { transform: translate(120px, 110px); }
+  100% { transform: translate(35px, 110px); }
+}
 .lab-figure { display: block; width: 100%; max-width: 480px; margin: 0 auto; }
 .lab-figure text { fill: currentColor; font-size: 11px; text-anchor: middle; }
 .lab-wire { stroke: var(--line); stroke-width: 4; }
 .lab-node { fill: var(--panel); stroke: var(--accent); stroke-width: 3; }
-.lab-dot { fill: var(--brand); transition: transform .8s ease-in-out; }
-.lab-dot.there { transform: translateX(220px); }
 .bits { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin-top: 12px; }
 .bit { display: grid; justify-items: center; padding: 10px 0; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); cursor: pointer; transition: background .2s; }
 .bit b { font-size: 22px; }
