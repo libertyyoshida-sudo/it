@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { streak, levelInfo, stageProgress, unlockedStages, planSession, ratingOf, weakDomains, shuffleChoices, dayKey } from '../site/js/progress.js';
+import { streak, levelInfo, stageProgress, unlockedStages, planSession, ratingOf, weakDomains, shuffleChoices, dayKey, labList } from '../site/js/progress.js';
 import { CARDS } from '../site/js/content/index.js';
 import { STAGE_IDS, UNLOCK_RATIO } from '../site/js/stages.js';
 
@@ -115,6 +115,12 @@ test('基礎ステージは最初から開き、解放の条件にならない�
   assert.deepEqual(unlockedStages(CARDS, done), ['school', 'ip']);
   const q = planSession(CARDS, study('ip', enough('ip')), 0, { minutes: 5, unlocked: ['school', 'ip', 'sg'] });
   assert.deepEqual(stagesOf(q), ['sg', 'sg', 'sg', 'sg', 'ip']);
+});
+
+test('ラボ一覧はステージ順で、開いているかと終えたステップ数が分かる', () => {
+  const lab = (id, stage) => ({ id, stage, steps: [{ id: 'a' }, { id: 'b' }] });
+  const list = labList([lab('x', 'cloud'), lab('y', 'ip')], { y: ['a', 'gone'] }, ['school', 'ip']);
+  assert.deepEqual(list.map((v) => [v.lab.id, v.open, v.cleared]), [['y', true, 1], ['x', false, 0]]);
 });
 
 test('ratingOf: 不正解は again、正解は good、楽勝は easy', () => {
