@@ -12,7 +12,8 @@ import { rpa } from './rpa.js';
 import { nextword } from './nextword.js';
 import { webmap } from './webmap.js';
 import { rooms } from './rooms.js';
+import { reorder } from './reorder.js';
 
-export const LABS = [binary, packet, keys, phishing, sort, blocks, sheet, shortcuts, rpa, nextword, webmap, rooms];
+export const LABS = [binary, packet, keys, phishing, sort, blocks, sheet, shortcuts, rpa, nextword, webmap, rooms, reorder];
 export const LAB_BY_ID = Object.fromEntries(LABS.map((l) => [l.id, l]));
 export const labsForCard = (cardId) => LABS.filter((l) => l.cards.includes(cardId));
