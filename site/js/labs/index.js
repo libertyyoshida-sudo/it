@@ -2,7 +2,8 @@
 // 各ラボ: { id, stage, title, cards: 関連カードID, steps: [{ id, title }], mount(el, api) }
 import { binary } from './binary.js';
 import { packet } from './packet.js';
+import { keys } from './keys.js';
 
-export const LABS = [binary, packet];
+export const LABS = [binary, packet, keys];
 export const LAB_BY_ID = Object.fromEntries(LABS.map((l) => [l.id, l]));
 export const labsForCard = (cardId) => LABS.filter((l) => l.cards.includes(cardId));
