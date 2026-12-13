@@ -37,3 +37,8 @@ test('保存して読み込むと同じ内容に戻る', () => {
   assert.ok(save(storage, st));
   assert.deepEqual(load(storage), st);
 });
+
+test('到達ステージは、実在するIDだけ読み込む', () => {
+  assert.equal(parseState(JSON.stringify({ version: 1, reached: 'cloud' })).reached, 'cloud');
+  assert.equal(parseState(JSON.stringify({ version: 1, reached: 'zzz' })).reached, null);
+});

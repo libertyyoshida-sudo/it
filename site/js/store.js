@@ -5,6 +5,7 @@ import { TASK_BY_ID } from './dojo.js';
 import { SCENARIO_BY_ID } from './drill.js';
 import { SESSION_MINUTES } from './progress.js';
 import { LAB_BY_ID } from './labs/index.js';
+import { STAGE_IDS } from './stages.js';
 
 export const STORAGE_KEY = 'it-quest:v1';
 export const THEMES = ['sunrise', 'night', 'forest', 'ocean'];
@@ -23,6 +24,7 @@ export function emptyState() {
     voice: 'both', // 最初に見せる解説（both/easy/mania）
     theme: 'sunrise',
     unlockAll: false, // 経験者向け: 全ステージ解放
+    reached: null, // 解放したことのある一番先のステージID
     dojo: {}, // お題ID → 最高点
     drills: {}, // 訓練シナリオID → 最高評価（S/A/B）
     labs: {}, // ラボID → 完了したステップID
@@ -58,6 +60,7 @@ export function parseState(raw) {
   if (VOICES.includes(data.voice)) base.voice = data.voice;
   if (THEMES.includes(data.theme)) base.theme = data.theme;
   if (typeof data.unlockAll === 'boolean') base.unlockAll = data.unlockAll;
+  if (STAGE_IDS.includes(data.reached)) base.reached = data.reached;
   if (data.dojo && typeof data.dojo === 'object') {
     for (const [id, v] of Object.entries(data.dojo)) if (Object.hasOwn(TASK_BY_ID, id) && isNum(v)) base.dojo[id] = clampInt(v, 0, 100);
   }
