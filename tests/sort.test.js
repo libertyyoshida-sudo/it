@@ -24,9 +24,13 @@ test('元の配列は変えない', () => {
 });
 
 test('逆順16件の比較回数と、整列済みの早期終了', () => {
-  const reversed = sort.steps.find((s) => s.id === 'scale').data;
-  assert.equal(bubbleFrames(reversed).at(-1).count, 120);
-  assert.equal(mergeFrames(reversed).at(-1).count, 32);
+  // 解説の「バブルは約4倍、マージは2倍より少し多い」と画面の数値を合わせる
+  const counts = ['compare', 'scale'].map((id) => {
+    const { data } = sort.steps.find((s) => s.id === id);
+    return [data.length, bubbleFrames(data).at(-1).count, mergeFrames(data).at(-1).count];
+  });
+  assert.deepEqual(counts, [[8, 28, 12], [16, 120, 32]]);
+  assert.deepEqual(mergeFrames([1, 3, 2, 4]).at(-1).marks, [2, 3]);
   assert.equal(bubbleFrames([1, 2, 3, 4, 5]).at(-1).count, 4);
 });
 

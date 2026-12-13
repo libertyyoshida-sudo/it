@@ -32,9 +32,12 @@ export function mergeFrames(input) {
     const merged = [];
     while (left.length && right.length) {
       count += 1;
-      merged.push(left[0] <= right[0] ? left.shift() : right.shift());
+      const fromLeft = left[0] <= right[0];
+      merged.push(fromLeft ? left.shift() : right.shift());
       a.splice(lo, hi - lo, ...merged, ...left, ...right);
-      frames.push({ order: [...a], marks: [lo + merged.length - 1], count });
+      // 比べた2本: いま置いた棒と、比べた相手（反対側の先頭）
+      const other = lo + merged.length + (fromLeft ? left.length : 0);
+      frames.push({ order: [...a], marks: [lo + merged.length - 1, other], count });
     }
   };
   sort(0, a.length);
@@ -42,7 +45,7 @@ export function mergeFrames(input) {
 }
 
 const MIXED = [5, 2, 8, 4, 1, 7, 3, 6];
-const REVERSED = Array.from({ length: 16 }, (_, i) => 16 - i);
+const reversed = (n) => Array.from({ length: n }, (_, i) => n - i);
 const ALGOS = { bubble: ['バブルソート', bubbleFrames], merge: ['マージソート', mergeFrames] };
 
 export const sort = {
@@ -74,9 +77,9 @@ export const sort = {
     {
       id: 'compare',
       title: '比べる',
-      task: '同じ並びで、比較回数を比べよう',
+      task: '8件の逆順で、比較回数を比べよう',
       algos: ['bubble', 'merge'],
-      data: MIXED,
+      data: reversed(8),
       hinata: 'ゴールは同じでも、道のりが違うんだね。回数を見比べてみて。',
       kernel: '計算量は件数 n が増えたときの手数の伸び方を表す。少ない件数では差が小さいこともある。',
       mirai: '処理が遅いときは、機器を増やす前に、手順（アルゴリズム）や索引を見直せないか確認しましょう。',
@@ -84,9 +87,9 @@ export const sort = {
     {
       id: 'scale',
       title: '件数',
-      task: '16件の逆順で比べよう。差はどうなる？',
+      task: '件数を2倍の16件（逆順）にしよう。回数は何倍？',
       algos: ['bubble', 'merge'],
-      data: REVERSED,
+      data: reversed(16),
       hinata: '件数が2倍になると、バブルの手間は約4倍。マージは2倍より少し多いくらいだよ。',
       kernel: '逆順はバブルソートの最悪の場合の一つじゃ。16件なら 16×15/2＝120回比べる。',
       mirai: '少ないテストデータで速くても、本番の件数では遅くなることがあります。件数を想定して試しましょう。',
@@ -105,6 +108,7 @@ export const sort = {
     const one = h('button', { type: 'button', class: 'btn', onclick: () => { stop(); advance(1); } }, '1回比べる');
     const auto = h('button', { type: 'button', class: 'btn btn-primary' });
     const skip = h('button', { type: 'button', class: 'btn', onclick: () => { stop(); advance(Infinity); } }, '最後まで');
+    const again = h('button', { type: 'button', class: 'btn', onclick: () => { open(); auto.focus(); } }, '↺ もう一度');
     const result = h('p', { class: 'sub', role: 'status' });
     const talk = h('div', {});
 
@@ -138,8 +142,11 @@ export const sort = {
     const advance = (n) => {
       const last = Math.max(...panels.map((p) => p.frames.length - 1));
       tick = Math.min(last, tick + n);
+      const hadFocus = [one, auto, skip].includes(document.activeElement);
       one.disabled = auto.disabled = skip.disabled = tick === last;
       if (tick === last) {
+        again.hidden = false;
+        if (hadFocus) again.focus();
         stop();
         const gained = api.complete(step.id);
         result.textContent = `${panels.map((p) => `${p.name} ${p.frames.at(-1).count}回`).join(' / ')}${gained ? `　+${gained} XP` : ''}`;
@@ -150,13 +157,14 @@ export const sort = {
       stop();
       tick = 0;
       one.disabled = auto.disabled = skip.disabled = false;
+      again.hidden = true;
       result.textContent = '';
       task.textContent = step.task;
       panels = step.algos.map((key) => {
         const [name, build] = ALGOS[key];
         const bars = [...step.data].sort((x, y) => x - y).map((v) => {
           const bar = h('div', { class: 'sort-bar' }, h('span', {}, v));
-          bar.style.setProperty('--h', `${(v / step.data.length) * 100}%`);
+          bar.style.setProperty('--h', String(v / step.data.length));
           return bar;
         });
         return { name, bars, frames: build(step.data), count: h('p', { class: 'sub' }) };
@@ -170,6 +178,6 @@ export const sort = {
       draw();
     };
     open();
-    el.append(h('div', { class: 'goal-picker' }, tabs), task, stage, h('div', { class: 'row' }, auto, one, skip), result, talk);
+    el.append(h('div', { class: 'goal-picker' }, tabs), task, stage, h('div', { class: 'row' }, auto, one, skip, again), result, talk);
   },
 };
