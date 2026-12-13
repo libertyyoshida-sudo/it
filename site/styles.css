@@ -280,6 +280,10 @@ pre.code {
 .drill .choices { margin-top: 8px; }
 
 /* ---- 体験ラボ ---- */
+.keypad { display: grid; place-items: center; min-height: 64px; border: 2px dashed var(--line); border-radius: 14px; background: var(--bg); font-weight: 800; cursor: pointer; }
+.keypad:focus { border-style: solid; border-color: var(--accent); }
+.key { min-width: 48px; padding: 10px; border: 1px solid var(--line); border-bottom-width: 4px; border-radius: 10px; background: var(--panel); font-weight: 800; cursor: pointer; }
+.key[aria-pressed="true"] { background: var(--mania); border-color: var(--accent); }
 .sheet { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
 .sheet th, .sheet td { border: 1px solid var(--line); padding: 0; }
 .sheet th { background: var(--bg); color: var(--muted); font-size: 11px; }
