@@ -2,7 +2,7 @@
 import { STAGES, STAGE_IDS, UNLOCK_RATIO } from './stages.js';
 import { isMastered } from './srs.js';
 
-export const XP = { correct: 10, wrong: 3, lesson: 2, dojo: 15, sessionBonus: 20 };
+export const XP = { correct: 10, wrong: 3, lesson: 2, dojo: 15, sessionBonus: 20, labStep: 5 };
 /** 1問あたりの目安（分）。5分 → 5問 */
 export const MINUTES_PER_CARD = 1;
 export const SESSION_MINUTES = [5, 15, 30, 60, 120];
@@ -111,6 +111,14 @@ export function planSession(cards, states, now, { minutes = 5, unlocked, focus =
   for (const id of due.slice(reviewSlots)) if (picked.length < count) picked.push(id);
   return picked;
 }
+
+/** ラボのステップを完了にする。XPは初回だけ */
+export function completeLabStep(done, lab, stepId) {
+  if (done.includes(stepId) || !lab.steps.some((s) => s.id === stepId)) return { done, gained: 0 };
+  return { done: [...done, stepId], gained: XP.labStep };
+}
+
+export const isLabDone = (lab, done = []) => lab.steps.every((s) => done.includes(s.id));
 
 /** 回答結果を SRS の評価に変換 */
 export function ratingOf({ correct, easy = false }) {

@@ -3,11 +3,13 @@ import { CARDS, CARD_BY_ID } from './content/index.js';
 import { STAGES, STAGE_BY_ID, DOMAINS, UNLOCK_RATIO } from './stages.js';
 import { CHARACTER_BY_ID, EXPLAINER, greeting } from './characters.js';
 import { newCard, review, isMastered } from './srs.js';
-import { XP, SESSION_MINUTES, dayKey, streak, levelInfo, stageProgress, unlockedStages, currentStage, planSession, ratingOf, weakDomains, shuffleChoices, isLearned } from './progress.js';
+import { XP, SESSION_MINUTES, dayKey, streak, levelInfo, stageProgress, unlockedStages, currentStage, planSession, ratingOf, weakDomains, shuffleChoices, isLearned, completeLabStep, isLabDone } from './progress.js';
 import { TASKS, TASK_BY_ID, ELEMENTS, scorePrompt, rank } from './dojo.js';
 import { load, save, emptyState, THEMES } from './store.js';
 import { ROLES, ROLE_GROUPS, ROLE_BY_ID } from './roles.js';
 import { SCENARIOS, SCENARIO_BY_ID, choose, drillRank, stepsOf } from './drill.js';
+import { LAB_BY_ID, labsForCard } from './labs/index.js';
+import { svg } from './labs/svg.js';
 
 // ---- 保存 ----
 function getStorage() {
@@ -72,7 +74,7 @@ function updateTopbar() {
   document.getElementById('stat-level').textContent = String(lv.level);
   document.documentElement.setAttribute('data-theme', state.theme);
   const r = (location.hash || '#/').split('/')[1] || '';
-  const tab = ['drill', 'roles'].includes(r) ? 'dojo' : r;
+  const tab = ['drill', 'roles'].includes(r) ? 'dojo' : r === 'lab' ? 'zukan' : r;
   for (const a of document.querySelectorAll('.tabbar a')) a.classList.toggle('active', a.getAttribute('href') === `#/${tab}`);
   document.body.classList.toggle('in-session', r === 'learn' && !!session);
 }
@@ -405,12 +407,48 @@ function viewTerm(id) {
   return h('div', { class: 'page' }, h('section', { class: 'card pad lesson' },
     h('a', { class: 'back', href: '#/zukan' }, '← ずかん'),
     cardHeader(c), h('h1', {}, c.title), codeBlock(c), explainers(c, { open: 'both' }),
+    labLinks(c),
     h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn btn-primary', onclick: () => {
       session = { queue: [id], i: 0, minutes: 1, stages: null, focus: null, startedAt: Date.now(), correct: 0, gained: 0, done: [], beforeLevel: levelInfo(state.xp).level, beforeOpen: unlocked() };
       enterCard();
       session.phase = 'quiz';
       go('#/learn');
     } }, 'この用語でクイズ'))));
+}
+
+// ---- 体験ラボ ----
+function labLinks(c) {
+  const open = unlocked();
+  const labs = labsForCard(c.id).filter((l) => open.includes(l.stage));
+  if (!labs.length) return null;
+  return h('div', { class: 'row' }, labs.map((l) => h('a', { class: 'btn', href: `#/lab/${l.id}` },
+    `${isLabDone(l, state.labs[l.id]) ? '✅' : '🧪'} ${l.title}`)));
+}
+
+function viewLab(id) {
+  const lab = Object.hasOwn(LAB_BY_ID, id) ? LAB_BY_ID[id] : null;
+  if (!lab || !unlocked().includes(lab.stage)) return viewZukan();
+  const complete = h('div', { class: 'levelup', role: 'status' }, '🎉 ラボ完了！');
+  complete.hidden = !isLabDone(lab, state.labs[id]);
+  const body = h('div', { class: 'lab' });
+  lab.mount(body, {
+    h, svg, bubble,
+    isDone: (stepId) => !!state.labs[id]?.includes(stepId),
+    complete: (stepId) => {
+      const r = completeLabStep(state.labs[id] || [], lab, stepId);
+      if (!r.gained) return 0;
+      state.labs[id] = r.done;
+      state.xp += r.gained;
+      if (!state.days.includes(today())) state.days.push(today());
+      persist();
+      updateTopbar();
+      complete.hidden = !isLabDone(lab, r.done);
+      return r.gained;
+    },
+  });
+  return h('div', { class: 'page' }, h('section', { class: 'card pad' },
+    h('a', { class: 'back', href: '#/zukan' }, '← ずかん'),
+    h('h1', {}, lab.title), body, complete));
 }
 
 // ---- きろく・設定 ----
@@ -549,6 +587,7 @@ function route() {
     case 'dojo': return render(arg ? viewDojoTask(arg) : viewDojo());
     case 'zukan': return render(arg ? viewTerm(arg) : viewZukan());
     case 'me': return render(viewMe());
+    case 'lab': return render(viewLab(arg));
     case 'roles': return render(arg ? viewRole(arg) : viewRoles());
     case 'drill': return render(arg ? viewDrill(arg) : viewDrills());
     default: return render(viewHome());

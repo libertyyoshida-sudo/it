@@ -4,6 +4,7 @@ import { CARD_BY_ID } from './content/index.js';
 import { TASK_BY_ID } from './dojo.js';
 import { SCENARIO_BY_ID } from './drill.js';
 import { SESSION_MINUTES } from './progress.js';
+import { LAB_BY_ID } from './labs/index.js';
 
 export const STORAGE_KEY = 'it-quest:v1';
 export const THEMES = ['sunrise', 'night', 'forest', 'ocean'];
@@ -24,6 +25,7 @@ export function emptyState() {
     unlockAll: false, // 経験者向け: 全ステージ解放
     dojo: {}, // お題ID → 最高点
     drills: {}, // 訓練シナリオID → 最高評価（S/A/B）
+    labs: {}, // ラボID → 完了したステップID
   };
 }
 
@@ -61,6 +63,13 @@ export function parseState(raw) {
   }
   if (data.drills && typeof data.drills === 'object') {
     for (const [id, v] of Object.entries(data.drills)) if (Object.hasOwn(SCENARIO_BY_ID, id) && ['S', 'A', 'B'].includes(v)) base.drills[id] = v;
+  }
+  if (data.labs && typeof data.labs === 'object') {
+    for (const [id, v] of Object.entries(data.labs)) {
+      if (!Object.hasOwn(LAB_BY_ID, id) || !Array.isArray(v)) continue;
+      const done = LAB_BY_ID[id].steps.map((s) => s.id).filter((s) => v.includes(s));
+      if (done.length) base.labs[id] = done;
+    }
   }
   return base;
 }
