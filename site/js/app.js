@@ -173,7 +173,7 @@ let session = null;
 
 function startSession({ minutes = 5, stages = null, focus = null, exclude = [] } = {}) {
   const open = stages || unlocked();
-  const queue = planSession(CARDS, state.cards, Date.now(), { minutes, unlocked: open, focus, exclude });
+  const queue = planSession(CARDS, state.cards, Date.now(), { minutes, unlocked: open, focus, exclude, expert: state.unlockAll && !stages });
   if (!queue.length) {
     render(h('div', { class: 'page' }, h('section', { class: 'card pad' },
       bubble('kernel', 'ふむ、この範囲は今出せるカードがもう無い。復習の時期が来るまで待つか、別のステージに進むのじゃ。'),
