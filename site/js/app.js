@@ -3,12 +3,12 @@ import { CARDS, CARD_BY_ID } from './content/index.js';
 import { STAGES, STAGE_BY_ID, DOMAINS, UNLOCK_RATIO } from './stages.js';
 import { CHARACTER_BY_ID, EXPLAINER, greeting } from './characters.js';
 import { newCard, review, isMastered } from './srs.js';
-import { XP, SESSION_MINUTES, dayKey, streak, levelInfo, stageProgress, unlockedStages, currentStage, planSession, ratingOf, weakDomains, shuffleChoices, isLearned, completeLabStep, isLabDone } from './progress.js';
+import { XP, SESSION_MINUTES, dayKey, streak, levelInfo, stageProgress, unlockedStages, currentStage, planSession, ratingOf, weakDomains, shuffleChoices, isLearned, completeLabStep, isLabDone, labList } from './progress.js';
 import { TASKS, TASK_BY_ID, ELEMENTS, scorePrompt, rank } from './dojo.js';
 import { load, save, emptyState, THEMES } from './store.js';
 import { ROLES, ROLE_GROUPS, ROLE_BY_ID } from './roles.js';
 import { SCENARIOS, SCENARIO_BY_ID, choose, drillRank, stepsOf } from './drill.js';
-import { LAB_BY_ID, labsForCard } from './labs/index.js';
+import { LABS, LAB_BY_ID, labsForCard } from './labs/index.js';
 import { svg } from './labs/svg.js';
 
 // ---- 保存 ----
@@ -142,6 +142,16 @@ function viewHome() {
         isOpen ? h('button', { type: 'button', class: 'btn small', onclick: () => startSession({ minutes: state.goal, stages: [s.id] }) }, 'このステージ') : null);
     })));
 
+  const labs = h('section', { class: 'card pad' },
+    h('div', { class: 'card-head' }, h('h2', {}, '🧪 体験ラボ'), h('p', { class: 'sub' }, '手を動かして仕組みをつかむ。🔒は、そのステージが開くと使えます（「きろく」の経験者モードなら全部開きます）')),
+    h('ul', { class: 'lab-list' }, labList(LABS, state.labs, open).map(({ lab, open: ready, cleared }) => {
+      const stage = STAGE_BY_ID[lab.stage];
+      const meta = ready ? `${stage.short}・${cleared}/${lab.steps.length}` : `${stage.short}で開きます`;
+      const icon = !ready ? '🔒' : cleared === lab.steps.length ? '✅' : '🧪';
+      const body = [h('span', { 'aria-hidden': 'true' }, icon), h('span', {}, h('b', {}, lab.title), h('small', {}, meta))];
+      return h('li', {}, ready ? h('a', { class: 'lab-item', href: `#/lab/${lab.id}` }, body) : h('div', { class: 'lab-item locked' }, body));
+    })));
+
   const weak = weakDomains(CARDS, state.cards);
   const weakBox = weak.length
     ? h('section', { class: 'card pad' },
@@ -158,7 +168,7 @@ function viewHome() {
   const more = h('section', { class: 'teasers' },
     h('a', { class: 'card teaser', href: '#/drill' }, h('span', { class: 'teaser-icon', 'aria-hidden': 'true' }, '🛡️'), h('b', {}, 'サイバー訓練'), h('span', {}, 'ハッカーの手口を体験し、事故の初動を練習')),
     h('a', { class: 'card teaser', href: '#/roles' }, h('span', { class: 'teaser-icon', 'aria-hidden': 'true' }, '👥'), h('b', {}, 'しごと図鑑'), h('span', {}, 'PG・SE・PL・PM・FDE・CIO・CTO・CISO・CAIOの違い')));
-  return h('div', { class: 'page' }, hero, kpis, road, weakBox, more, dojo);
+  return h('div', { class: 'page' }, hero, kpis, labs, road, weakBox, more, dojo);
 }
 
 function kpi(icon, label, value, unit, foot, extra = null) {
@@ -461,7 +471,7 @@ function viewLab(id) {
     },
   });
   return h('div', { class: 'page' }, h('section', { class: 'card pad' },
-    h('a', { class: 'back', href: '#/zukan' }, '← ずかん'),
+    h('div', { class: 'row' }, h('a', { class: 'back', href: '#/' }, '← ホーム'), h('a', { class: 'back', href: '#/zukan' }, '← ずかん')),
     h('h1', {}, lab.title), body, complete));
 }
 

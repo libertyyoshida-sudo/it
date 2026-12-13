@@ -154,6 +154,12 @@ html[data-theme="night"] .hero h1 span { color: var(--brand); }
 .roadmap { padding: 18px; }
 .card-head { margin-bottom: 8px; }
 .card-head h2 { margin: 0; }
+.lab-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.lab-item { display: flex; gap: 6px; align-items: center; height: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 12px; color: inherit; text-decoration: none; }
+a.lab-item:hover { border-color: var(--brand); }
+.lab-item b, .lab-item small { display: block; }
+.lab-item b { font-size: 13px; }
+.lab-item.locked { border-style: dashed; opacity: .7; }
 .stages { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .stage { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 14px; border: 1px solid var(--line); }
 .stage.current { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 7%, var(--panel)); }

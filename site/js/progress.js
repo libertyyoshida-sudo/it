@@ -141,6 +141,17 @@ export function completeLabStep(done, lab, stepId) {
 
 export const isLabDone = (lab, done = []) => lab.steps.every((s) => done.includes(s.id));
 
+/** ホームのラボ一覧: ステージ順に並べ、開いているかと終えたステップ数を付ける */
+export function labList(labs, done, unlocked) {
+  return labs
+    .map((lab) => ({
+      lab,
+      open: unlocked.includes(lab.stage),
+      cleared: lab.steps.filter((s) => done[lab.id]?.includes(s.id)).length,
+    }))
+    .sort((a, b) => STAGE_IDS.indexOf(a.lab.stage) - STAGE_IDS.indexOf(b.lab.stage));
+}
+
 /** 回答結果を SRS の評価に変換 */
 export function ratingOf({ correct, easy = false }) {
   if (!correct) return 'again';
