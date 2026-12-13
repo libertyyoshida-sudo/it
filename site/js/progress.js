@@ -1,5 +1,5 @@
 // 進み具合・レベル・連続日数・今日のメニュー。純粋関数のみ（DOMと時刻に依存しない。now や日付は引数で渡す）。
-import { STAGES, STAGE_IDS, UNLOCK_RATIO } from './stages.js';
+import { STAGES, STAGE_IDS, START_STAGE, UNLOCK_RATIO } from './stages.js';
 import { isMastered } from './srs.js';
 
 export const XP = { correct: 10, wrong: 3, lesson: 2, dojo: 15, sessionBonus: 20, labStep: 5 };
@@ -80,7 +80,7 @@ export function unlockedStages(cards, states, { all = false, keep = [] } = {}) {
   const prog = stageProgress(cards, states);
   const studied = cards.filter((c) => states[c.id]).map((c) => c.stage);
   // 先に維持するステージを決め、そこから先を順に開く
-  let top = Math.max(0, ...[...studied, ...keep].map((id) => STAGE_IDS.indexOf(id)));
+  let top = Math.max(STAGE_IDS.indexOf(START_STAGE), ...[...studied, ...keep].map((id) => STAGE_IDS.indexOf(id)));
   while (top + 1 < STAGES.length && prog[STAGES[top].id].ratio >= UNLOCK_RATIO) top++;
   return STAGE_IDS.slice(0, top + 1);
 }
@@ -92,7 +92,7 @@ export const currentStage = (unlocked) => unlocked[unlocked.length - 1];
 function studyStage(cards, states, unlocked) {
   const open = STAGE_IDS.filter((id) => unlocked.includes(id));
   let i = open.findLastIndex((id) => cards.filter((c) => c.stage === id && states[c.id]).length >= 5);
-  if (i < 0) return open[0];
+  if (i < 0) return open.includes(START_STAGE) ? START_STAGE : open[0];
   if (i + 1 < open.length && stageProgress(cards, states)[open[i]].ratio >= UNLOCK_RATIO) i++;
   return open[i];
 }
@@ -118,7 +118,9 @@ export function planSession(cards, states, now, { minutes = 5, unlocked, focus =
     .filter((c) => !states[c.id])
     .sort((a, b) => STAGE_IDS.indexOf(a.stage) - STAGE_IDS.indexOf(b.stage));
   const main = fresh.filter((c) => STAGE_IDS.indexOf(c.stage) === at);
-  const earlier = fresh.filter((c) => STAGE_IDS.indexOf(c.stage) < at);
+  // 本編の復習分を先にし、基礎の寄り道は後ろに回す
+  const side = (c) => STAGE_IDS.indexOf(c.stage) < STAGE_IDS.indexOf(START_STAGE);
+  const earlier = fresh.filter((c) => STAGE_IDS.indexOf(c.stage) < at).sort((a, b) => side(a) - side(b));
   const later = fresh.filter((c) => STAGE_IDS.indexOf(c.stage) > at);
   const slots = count - reviewSlots;
   const older = slots < 2 ? 0 : Math.min(earlier.length, Math.max(1, Math.floor(slots / 4)));

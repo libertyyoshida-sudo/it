@@ -1,5 +1,6 @@
 // ステージ（資格の流れ）と分野。順番どおりに自然とレベルアップする。
 export const STAGES = [
+  { id: 'school', name: '基礎（学校の情報・パソコン）', short: '基礎', icon: '🎒', goal: '小・中・高の情報とパソコンの基本をおさらい（最初から開いています）' },
   { id: 'ip', name: 'ITパスポート', short: 'iパス', icon: '🌱', goal: '社会人のITの常識。用語を自分の言葉で説明できる' },
   { id: 'sg', name: '情報セキュリティマネジメント', short: '情報セキュ', icon: '🛡️', goal: '攻撃の手口を知り、組織と自分を守る判断ができる' },
   { id: 'fe', name: '基本情報技術者', short: '基本情報', icon: '🛠️', goal: 'エンジニアの土台。アルゴリズム・DB・ネットワークを手で動かせる' },
@@ -10,6 +11,8 @@ export const STAGES = [
 ];
 export const STAGE_BY_ID = Object.fromEntries(STAGES.map((s) => [s.id, s]));
 export const STAGE_IDS = STAGES.map((s) => s.id);
+/** 最初から開いている本編の入口。これより前の基礎ステージは寄り道で、解放の条件にならない */
+export const START_STAGE = 'ip';
 
 export const DOMAINS = {
   basics: '基礎理論',
