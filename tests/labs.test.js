@@ -33,13 +33,14 @@ test('ステップのXPは初回だけ入り、全部終えると完了になる
   assert.equal(isLabDone(lab, a.done), false);
   assert.deepEqual(completeLabStep(a.done, lab, first), { done: [first], gained: 0 });
   assert.deepEqual(completeLabStep(a.done, lab, 'no-such'), { done: [first], gained: 0 });
-  assert.equal(isLabDone(lab, completeLabStep(a.done, lab, second).done), true);
+  const all = lab.steps.reduce((done, s) => completeLabStep(done, lab, s.id).done, a.done);
+  assert.equal(isLabDone(lab, all), true);
 });
 
 test('保存データのラボは、知っているラボとステップだけ残す', () => {
   const s = parseState(JSON.stringify({ version: 1, labs: { [lab.id]: [second, 'x', second], nope: [first] } }));
   assert.deepEqual(s.labs, { [lab.id]: [second] });
-  for (const labs of [null, 'x', { [lab.id]: 'send' }, { [lab.id]: [] }]) {
+  for (const labs of [null, 'x', { [lab.id]: first }, { [lab.id]: [] }]) {
     assert.deepEqual(parseState(JSON.stringify({ version: 1, labs })).labs, emptyState().labs);
   }
 });

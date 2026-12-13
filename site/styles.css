@@ -305,8 +305,6 @@ pre.code {
 .lab-figure text { fill: currentColor; font-size: 11px; text-anchor: middle; }
 .lab-wire { stroke: var(--line); stroke-width: 4; }
 .lab-node { fill: var(--panel); stroke: var(--accent); stroke-width: 3; }
-.lab-dot { fill: var(--brand); transition: transform .8s ease-in-out; }
-.lab-dot.there { transform: translateX(220px); }
 .bits { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin-top: 12px; }
 .bit { display: grid; justify-items: center; padding: 10px 0; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); cursor: pointer; transition: background .2s; }
 .bit b { font-size: 22px; }
