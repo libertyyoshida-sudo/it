@@ -1,6 +1,7 @@
 // 全カードをまとめる。ステージの順番は stages.js と同じ。
 import school from './school.js';
 import joho1 from './joho1.js';
+import pc from './pc.js';
 import ip from './ip.js';
 import automation from './automation.js';
 import sg from './sg.js';
@@ -16,6 +17,7 @@ const withStage = (stage, list) => list.map((c) => ({ ...c, stage }));
 export const CARDS = [
   ...withStage('school', school),
   ...withStage('school', joho1),
+  ...withStage('school', pc),
   ...withStage('ip', ip),
   ...withStage('ip', automation),
   ...withStage('sg', sg),
