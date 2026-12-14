@@ -16,6 +16,7 @@ import aws from './aws.js';
 import webdev from './webdev.js';
 import genai from './genai.js';
 import ai from './ai.js';
+import models from './models.js';
 import g from './g.js';
 import e from './e.js';
 
@@ -39,6 +40,7 @@ export const CARDS = [
   ...withStage('cloud', webdev),
   ...withStage('genai', genai),
   ...withStage('genai', ai),
+  ...withStage('genai', models),
   ...withStage('g', g),
   ...withStage('e', e),
 ];
