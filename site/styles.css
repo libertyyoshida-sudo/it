@@ -450,3 +450,18 @@ textarea.editor { font: 16px/1.55 ui-monospace, "SFMono-Regular", Menlo, Consola
 .hint { flex: none; padding: 6px 12px; border: 2px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink); font: 600 14px/1.2 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; cursor: pointer; }
 .hint.first { border-color: var(--brand); }
 .hint.name::before { content: "📦 "; }
+
+/* 開発現場の1日: チャットの略語と Vue の模型 */
+.chat { display: grid; gap: 8px; margin: 8px 0; }
+.chat-msg { padding: 10px 12px; border-radius: 14px; background: var(--bg); }
+.chat-msg p { margin: 4px 0 0; line-height: 1.9; }
+.chat-who { font-size: 13px; font-weight: 700; color: var(--muted); }
+.term { display: inline; margin: 0 2px; padding: 2px 8px; border: 2px solid var(--brand); border-radius: 999px; background: var(--panel); color: var(--ink); font: 700 13px/1.4 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; cursor: pointer; }
+.term.seen { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--panel)); }
+.vue-demo { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin: 8px 0; }
+.vue-code .code-line { display: block; min-height: 1.4em; border-radius: 4px; }
+.vue-code .code-line.flash { animation: bind-flash 1s ease-out; }
+@keyframes bind-flash { from { background: rgba(255, 209, 102, .55); } to { background: transparent; } }
+.vue-preview { display: grid; gap: 8px; align-content: start; padding: 12px; border: 2px dashed var(--line); border-radius: 14px; }
+.vue-preview input { padding: 8px 10px; border: 2px solid var(--line); border-radius: 10px; font: inherit; }
+@media (prefers-reduced-motion: reduce) { .vue-code .code-line.flash { animation: none; background: rgba(255, 209, 102, .35); } }
