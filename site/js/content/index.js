@@ -10,6 +10,7 @@ import fe from './fe.js';
 import langs from './langs.js';
 import devtools from './devtools.js';
 import tools from './tools.js';
+import worksite from './worksite.js';
 import cloud from './cloud.js';
 import aws from './aws.js';
 import webdev from './webdev.js';
@@ -32,6 +33,7 @@ export const CARDS = [
   ...withStage('fe', langs),
   ...withStage('devtools', devtools),
   ...withStage('devtools', tools),
+  ...withStage('devtools', worksite),
   ...withStage('cloud', cloud),
   ...withStage('cloud', aws),
   ...withStage('cloud', webdev),

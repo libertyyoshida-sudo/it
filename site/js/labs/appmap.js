@@ -1,4 +1,5 @@
 import { checkOrder } from './webmap.js';
+import { quizView, orderView } from './kit.js';
 
 // Webアプリ（やることリスト）の、よくあるフォルダ構成の一例。サーバー側は Python の場合
 export const TREE = [
@@ -120,7 +121,7 @@ export const appmap = {
   mount(el, api) {
     const { h } = api;
     let step = this.steps.find((s) => !api.isDone(s.id)) || this.steps[0];
-    let timer = null;
+    let stopView = () => {};
 
     const tabs = this.steps.map((s) => h('button', { type: 'button', class: 'goal', onclick: () => { step = s; open(); } }));
     const task = h('h2', { class: 'q' });
@@ -128,10 +129,7 @@ export const appmap = {
     const result = h('p', { class: 'sub', role: 'status' });
     const talk = h('div', {});
 
-    const stop = () => {
-      clearInterval(timer);
-      timer = null;
-    };
+    const stop = () => stopView();
     const drawTabs = () => this.steps.forEach((s, i) => {
       tabs[i].textContent = `${api.isDone(s.id) ? '✅' : `${i + 1}.`} ${s.title}`;
       tabs[i].classList.toggle('on', s === step);
@@ -168,67 +166,21 @@ export const appmap = {
     };
 
     const ordering = () => {
-      let chosen = [];
-      const pool = h('div', { class: 'row' });
-      const flow = h('ol', { class: 'flow' });
       const layers = h('div', {});
-      const draw = () => {
-        pool.replaceChildren(...Object.keys(step.items).filter((id) => !chosen.includes(id)).map((id) => h('button', { type: 'button', class: 'btn small', onclick: () => edit([...chosen, id]) }, `＋ ${step.items[id]}`)));
-        flow.replaceChildren(...chosen.map((id) => h('li', {}, step.items[id])));
-      };
-      const edit = (next) => {
-        stop();
-        chosen = next;
-        result.textContent = '';
-        layers.replaceChildren();
-        draw();
-      };
-      const go = () => {
-        stop();
-        draw();
-        const r = checkOrder(step.answer, chosen);
-        result.textContent = r.message;
-        if (!r.ok) return;
-        let i = 0;
-        timer = setInterval(() => {
-          if (!el.isConnected) return stop();
-          if (i < chosen.length) flow.children[i++].classList.add('ran');
-          else {
-            stop();
-            finish(r.message);
-            layers.replaceChildren(h('h3', {}, 'それぞれの段のコード（例）'),
-              ...LAYERS.flatMap((l) => [h('p', { class: 'note' }, l.name), h('pre', { class: 'code', translate: 'no' }, l.code)]));
-          }
-        }, 300);
-      };
-      draw();
-      return [
-        pool, h('h3', {}, 'あなたの順番'), flow,
-        h('div', { class: 'row' },
-          h('button', { type: 'button', class: 'btn btn-primary', onclick: go }, '▶ 流してみる'),
-          h('button', { type: 'button', class: 'btn', onclick: () => edit(chosen.slice(0, -1)) }, '1つ戻す'),
-          h('button', { type: 'button', class: 'btn quiet', onclick: () => edit([]) }, '全部消す')),
-        result, layers,
-      ];
+      const view = orderView(api, {
+        items: step.items, answer: step.answer, result, check: checkOrder, isConnected: () => el.isConnected,
+        onEdit: () => layers.replaceChildren(),
+        onSolved: (message) => {
+          finish(message);
+          layers.replaceChildren(h('h3', {}, 'それぞれの段のコード（例）'),
+            ...LAYERS.flatMap((l) => [h('p', { class: 'note' }, l.name), h('pre', { class: 'code', translate: 'no' }, l.code)]));
+        },
+      });
+      stopView = view.stop;
+      return [...view.nodes, result, layers];
     };
 
-    const quiz = () => {
-      const solved = new Set();
-      const list = step.questions.map((q, i) => {
-        const why = h('p', { class: 'sub', role: 'status' });
-        const pick = (choice) => {
-          const ok = choice === q.answer;
-          why.textContent = ok ? `⭕ ${q.why}` : '❌ もう一度。';
-          if (ok) solved.add(i);
-          if (solved.size === step.questions.length) finish('全部正解です！');
-        };
-        return h('div', { class: 'feedback fit' }, h('strong', {}, q.text),
-          q.code ? h('pre', { class: 'code', translate: 'no' }, q.code) : null,
-          h('div', { class: 'row' }, q.choices.map((c, n) => h('button', { type: 'button', class: 'btn small', onclick: () => pick(n) }, c))),
-          why);
-      });
-      return [...list, result];
-    };
+    const quiz = () => [...quizView(api, step.questions, () => finish('全部正解です！')), result];
 
     const open = () => {
       stop();
