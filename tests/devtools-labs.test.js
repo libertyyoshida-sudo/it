@@ -113,9 +113,9 @@ test('Neon: ブランチの変更は本番に影響せず、5分で停止し、�
   assert.equal(PLACES.filter((p) => p[2]).length, 1);
 });
 
-test('実務ツールのステージに30枚のカードがあり、主要なツールをカバーする', () => {
+test('実務ツールのステージに30枚以上のカードがあり、主要なツールをカバーする', () => {
   const dt = CARDS.filter((c) => c.stage === 'devtools');
-  assert.equal(dt.length, 30);
+  assert.ok(dt.length >= 30);
   for (const w of ['git add', 'rebase', 'Request changes', 'runs-on', 'Full (strict)', 'R2', 'auth.uid()', 'service_role', 'scale to zero', '-pooler', '.env.example']) {
     assert.ok(dt.some((c) => `${c.mania}${c.easy}${c.code || ''}${c.q}${c.choices.join('')}`.includes(w)), w);
   }

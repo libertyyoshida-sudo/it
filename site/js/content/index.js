@@ -8,6 +8,7 @@ import sg from './sg.js';
 import sc from './sc.js';
 import fe from './fe.js';
 import devtools from './devtools.js';
+import tools from './tools.js';
 import cloud from './cloud.js';
 import aws from './aws.js';
 import webdev from './webdev.js';
@@ -27,6 +28,7 @@ export const CARDS = [
   ...withStage('sc', sc),
   ...withStage('fe', fe),
   ...withStage('devtools', devtools),
+  ...withStage('devtools', tools),
   ...withStage('cloud', cloud),
   ...withStage('cloud', aws),
   ...withStage('cloud', webdev),
