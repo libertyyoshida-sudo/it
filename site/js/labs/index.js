@@ -25,7 +25,8 @@ import { cloudflare } from './cloudflare.js';
 import { supabase } from './supabase.js';
 import { neon } from './neon.js';
 import { iam } from './iam.js';
+import { subjectb } from './subjectb.js';
 
-export const LABS = [binary, packet, keys, phishing, sort, blocks, sheet, shortcuts, rpa, nextword, webmap, rooms, reorder, debug, program, appmap, devday, gittravel, conflict, review, actions, cloudflare, supabase, neon, iam];
+export const LABS = [binary, packet, keys, phishing, sort, blocks, sheet, shortcuts, rpa, nextword, webmap, rooms, reorder, debug, program, appmap, devday, gittravel, conflict, review, actions, cloudflare, supabase, neon, iam, subjectb];
 export const LAB_BY_ID = Object.fromEntries(LABS.map((l) => [l.id, l]));
 export const labsForCard = (cardId) => LABS.filter((l) => l.cards.includes(cardId));

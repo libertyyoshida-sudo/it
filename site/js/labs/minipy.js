@@ -1,6 +1,6 @@
 // 変数・if・for・print だけの小さな Python 風言語。文字列を解析して木にし、自前でたどる（eval は使わない）。
 // 対応する書き方は Python と同じ結果にし、それ以外はエラーにする。
-export const LIMITS = { source: 2000, depth: 50, steps: 10000, lines: 200, output: 5000, string: 1000 };
+export const LIMITS = { source: 2000, depth: 50, steps: 10000, lines: 200, output: 5000, string: 1000, calls: 100, array: 500 };
 
 export class MiniError extends Error {
   constructor(line, message) {
@@ -214,7 +214,12 @@ export function parse(source) {
 /** お題の条件に使う「書かれた構文」の一覧 */
 export function features(program, found = new Set()) {
   for (const node of program) {
-    found.add({ assign: 'var', cfor: 'for', do: 'while' }[node.type] || node.type);
+    found.add({ assign: 'var', cfor: 'for', do: 'while', callstmt: 'call', aset: 'array' }[node.type] || node.type);
+    if (node.type === 'def') {
+      features(node.body, found);
+      found.add('func');
+    }
+    if (node.type === 'assign' && /配列$/.test(node.declare || '')) found.add('array');
     if (node.type === 'cfor' && node.init) features([node.init], found);
     if (['for', 'cfor', 'while', 'do'].includes(node.type)) features(node.body, found);
     if (node.type === 'if') {
@@ -227,15 +232,15 @@ export function features(program, found = new Set()) {
   return found;
 }
 
-const typeName = (v) => (typeof v === 'string' ? '文字列' : typeof v === 'boolean' ? '真偽値' : '数');
+const typeName = (v) => (Array.isArray(v) ? '配列' : typeof v === 'string' ? '文字列' : typeof v === 'boolean' ? '真偽値' : '数');
 
 /**
  * 言語ごとのちがい。Python 以外の言語は、それぞれの読み取り部分（cfamily.js・pseudo.js）が同じ形の木を作り、ここで実行する。
  * bool: 真偽値の表示 / repeat: 文字列 * 数 で反復 / concat: 文字列 + 何でも で連結 / strict: === のように型もそろえて比べる
  * stringEq: 文字列どうしを == で比べてよいか（Java は equals を使う）
  */
-export const PYTHON = { bool: ['True', 'False'], repeat: true, concat: false, strict: false, stringEq: true };
-const KINDS = { int: 'number', String: 'string', string: 'string', boolean: 'boolean', bool: 'boolean', 整数型: 'number', 文字列型: 'string', 論理型: 'boolean' };
+export const PYTHON = { bool: ['True', 'False'], repeat: true, concat: false, strict: false, stringEq: true, origin: 0 };
+const KINDS = { int: 'number', String: 'string', string: 'string', boolean: 'boolean', bool: 'boolean', 整数型: 'number', 文字列型: 'string', 論理型: 'boolean', 整数型の配列: 'object', 文字列型の配列: 'object', 論理型の配列: 'object' };
 // C# の var は、最初の値から型が決まる
 const INFER = { number: 'int', string: 'string', boolean: 'bool' };
 
@@ -302,11 +307,24 @@ function compare(op, a, b, line, lang = PYTHON) {
   return op === '<=' ? a <= b : a >= b;
 }
 
+// 関数から return で戻るときに投げる（エラーではない）
+class Return {
+  constructor(value) {
+    this.value = value;
+  }
+}
+
 export function execute(program, output, lang = PYTHON) {
-  const show = (v) => (typeof v === 'boolean' ? lang.bool[v ? 0 : 1] : String(v));
+  const origin = lang.origin ?? 0; // 配列の最初の要素番号（擬似言語は1）
+  const show = (v, line) => {
+    if (Array.isArray(v)) fail(line, '配列はそのまま表示できません。要素を1つずつ（a[1] のように）表示します');
+    return typeof v === 'boolean' ? lang.bool[v ? 0 : 1] : String(v);
+  };
+  const funcs = new Map(program.filter((n) => n.type === 'def').map((n) => [n.name, n]));
+  let calls = 0;
   // 変数の置き場所。JavaScript と Java は { } ごとに新しい場所を作る（ブロックスコープ）。Python と擬似言語は1つだけ
   const scope = () => ({ vars: new Map(), kinds: new Map(), consts: new Set() }); // kinds: 型を宣言した変数 → 型名
-  const scopes = [scope()];
+  let scopes = [scope()];
   const find = (name) => scopes.findLast((sc) => sc.vars.has(name) || sc.kinds.has(name));
   let steps = 0;
   let size = 0;
@@ -346,11 +364,60 @@ export function execute(program, output, lang = PYTHON) {
     return scopes.pop();
   };
 
+  // 配列の要素番号を確かめて、[値, 位置] を返す
+  const element = (array, n, line) => {
+    if (!Array.isArray(array)) fail(line, `${typeName(array)}に [ ] は付けられません（配列だけです）`);
+    if (typeof n !== 'number') fail(line, '要素番号には整数を入れます');
+    if (n < origin || n >= array.length + origin) fail(line, `要素番号 ${n} は範囲の外です（${origin}から${array.length + origin - 1}まで）`);
+    return [array[n - origin], n - origin];
+  };
+  const call = (node) => {
+    if (node.name === '要素数') {
+      const a = value(node.args[0]);
+      if (!Array.isArray(a)) fail(node.line, '要素数 には配列を入れます');
+      return a.length;
+    }
+    const f = funcs.get(node.name);
+    if (!f) fail(node.line, `関数 ${node.name} は定義されていません`);
+    if (node.args.length !== f.params.length) fail(node.line, `関数 ${node.name} には引数が${f.params.length}個必要です（${node.args.length}個渡しています）`);
+    const args = node.args.map(value);
+    if (++calls > LIMITS.calls) fail(node.line, `関数の呼び出しが${LIMITS.calls}回を超えました。再帰が終わらないか、確かめよう`);
+    const saved = scopes;
+    scopes = [saved[0], scope()];
+    let result;
+    try {
+      f.params.forEach((p, i) => {
+        scopes.at(-1).kinds.set(p.name, p.kind);
+        store(p.name, args[i], node.line);
+      });
+      block(f.body);
+    } catch (e) {
+      if (!(e instanceof Return)) throw e;
+      result = e.value;
+    } finally {
+      scopes = saved;
+      calls -= 1;
+    }
+    if (f.ret) {
+      if (result === undefined) fail(node.line, `関数 ${f.name} は return で値を返します`);
+      if (typeof result !== KINDS[f.ret]) fail(node.line, `関数 ${f.name} は ${f.ret} を返す約束なので、${typeName(result)}は返せません`);
+    } else if (result !== undefined) fail(node.line, `関数 ${f.name} は値を返さない約束です`);
+    return result;
+  };
+
   const value = (node) => {
     switch (node.type) {
       case 'value': return node.value;
       case 'name': return lookup(node.name, node.line);
       case 'not': return !value(node.arg);
+      case 'array': {
+        const items = node.items.map(value);
+        if (items.length > LIMITS.array) fail(node.line, `配列は${LIMITS.array}個までです`);
+        if (items.some((v) => typeof v !== typeof items[0])) fail(node.line, '配列の要素は、すべて同じ型にそろえます');
+        return items;
+      }
+      case 'index': return element(value(node.array), value(node.index), node.line)[0];
+      case 'call': return call(node);
       case 'unary': {
         const v = value(node.arg);
         if (typeof v !== 'number') fail(node.line, `${typeName(v)}に「${node.op}」は付けられません`);
@@ -398,6 +465,18 @@ export function execute(program, output, lang = PYTHON) {
         if (find(node.name)?.consts.has(node.name)) fail(node.line, `${node.name} は const なので、値を変えられません（変えるなら let）`);
         const v = value(node.value);
         store(node.name, node.op === '=' ? v : calculate(node.op.slice(0, -1), lookup(node.name, node.line), v, node.line, lang), node.line);
+      } else if (node.type === 'def') {
+        continue; // 関数の定義は、はじめに集めてある
+      } else if (node.type === 'return') {
+        throw new Return(node.value ? value(node.value) : undefined);
+      } else if (node.type === 'callstmt') {
+        value(node.call);
+      } else if (node.type === 'aset') {
+        const arr = value(node.array);
+        const [old, at] = element(arr, value(node.index), node.line);
+        const v = value(node.value);
+        if (typeof v !== typeof old) fail(node.line, `この配列には${typeName(old)}を入れます（${typeName(v)}は入れられません）`);
+        arr[at] = v;
       } else if (node.type === 'cfor') {
         // for (let i …) の i は、この for の中だけの変数
         if (lang.scoped) scopes.push(scope());
@@ -414,7 +493,7 @@ export function execute(program, output, lang = PYTHON) {
           return true;
         }, node.body);
       } else if (node.type === 'print') {
-        const out = `${node.args.map((a) => show(value(a))).join(' ')}\n`;
+        const out = `${node.args.map((a) => show(value(a), node.line)).join(' ')}\n`;
         size += out.length;
         if (output.length >= LIMITS.lines || size > LIMITS.output) fail(node.line, '表示が多すぎるので止めました');
         output.push(out);
