@@ -1,6 +1,8 @@
 // AI道場: 実際に ChatGPT / Claude / Gemini / Claude Code / Codex に渡すプロンプトを書く練習。
 // 採点は「良いプロンプトの6要素」が入っているかの目安（純粋関数）。最後は本物のAIで試すのが本番。
 
+import { STAGE_IDS } from './stages.js';
+
 export const ELEMENTS = [
   { id: 'role', label: '役割', hint: '「あなたは〇〇の専門家です」のように立場を決めると、答えの深さと口調がそろいます。', re: /(あなたは|として|の立場|役割|専門家|プロの|ベテラン|you are|act as)/i },
   { id: 'context', label: '背景', hint: '誰が・何のために使うのか。前提が分かるとAIは的外れな答えを減らせます。', re: /(背景|目的|ため|向け|前提|状況|現在|私は|当社|チーム|読者|対象)/ },
@@ -28,11 +30,32 @@ export function rank(score) {
   return { label: 'C', comment: 'まずは「役割・依頼・出力形式」の3つから足してみよう。' };
 }
 
+export const CATEGORIES = [
+  { id: 'chat', label: '💬 ChatGPT・Claude・Gemini・Meta AIで' },
+  { id: 'agent', label: '🤖 Claude Code・Codex で' },
+  { id: 'work', label: '💼 仕事の場面' },
+  { id: 'exam', label: '🎓 資格ステージ連動' },
+];
+
+export const LEVELS = { 1: 'はじめて', 2: 'ふつう', 3: 'じっくり' };
+
+/** tool の文字列に words のどれかを含むお題を残す。words が空なら全部 */
+export const TOOL_FILTERS = [
+  { id: 'all', label: 'すべて', words: [] },
+  { id: 'chatgpt', label: 'ChatGPT', words: ['ChatGPT'] },
+  { id: 'claude', label: 'Claude', words: ['Claude'] },
+  { id: 'gemini', label: 'Gemini', words: ['Gemini'] },
+  { id: 'meta', label: 'Meta AI', words: ['Meta AI'] },
+  { id: 'agent', label: 'Claude Code/Codex', words: ['Claude Code', 'Codex'] },
+];
+
 /** お題。tool は試す先の目安 */
 export const TASKS = [
   {
     id: 'mail',
     stage: 'ip',
+    category: 'work',
+    level: 1,
     tool: 'ChatGPT / Claude / Gemini',
     title: 'お詫びメールを下書きしてもらう',
     situation: '納品が2日遅れることを取引先に伝えるメールを作りたい。',
@@ -41,6 +64,8 @@ export const TASKS = [
   {
     id: 'excel',
     stage: 'ip',
+    category: 'chat',
+    level: 1,
     tool: 'ChatGPT / Gemini',
     title: '表計算の関数を教えてもらう',
     situation: '売上表から「担当者ごとの合計」を出す関数を知りたい。',
@@ -49,6 +74,8 @@ export const TASKS = [
   {
     id: 'review',
     stage: 'fe',
+    category: 'work',
+    level: 2,
     tool: 'Claude / ChatGPT',
     title: 'コードレビューを頼む',
     situation: '自分で書いたPythonの関数に、バグや読みにくい所がないか見てほしい。',
@@ -57,6 +84,8 @@ export const TASKS = [
   {
     id: 'sql',
     stage: 'fe',
+    category: 'exam',
+    level: 2,
     tool: 'ChatGPT / Claude / Gemini',
     title: 'SQLを書いてもらい、自分で確かめる',
     situation: '注文テーブルから、先月いちばん売れた商品トップ5を出したい。',
@@ -65,6 +94,8 @@ export const TASKS = [
   {
     id: 'claude-code',
     stage: 'genai',
+    category: 'agent',
+    level: 2,
     tool: 'Claude Code / Codex',
     title: 'Claude Code・Codex に機能追加を頼む',
     situation: 'Webアプリに「CSVダウンロード」ボタンを追加してもらいたい。',
@@ -73,6 +104,8 @@ export const TASKS = [
   {
     id: 'claude-md',
     stage: 'genai',
+    category: 'agent',
+    level: 3,
     tool: 'Claude Code（CLAUDE.md）/ Codex（AGENTS.md）',
     title: 'AIエージェント用の作業ルールを書く',
     situation: 'リポジトリに CLAUDE.md（Codexなら AGENTS.md）を置いて、毎回同じ説明をしなくて済むようにしたい。',
@@ -81,6 +114,8 @@ export const TASKS = [
   {
     id: 'research',
     stage: 'genai',
+    category: 'chat',
+    level: 2,
     tool: 'Gemini / ChatGPT（検索あり）/ Claude（検索あり）',
     title: '調べものをAIに頼み、ウソを見抜く',
     situation: '新しいクラウドサービスの料金を比較したいが、AIの答えが古い・間違っている可能性もある。',
@@ -89,6 +124,8 @@ export const TASKS = [
   {
     id: 'ml-plan',
     stage: 'g',
+    category: 'exam',
+    level: 3,
     tool: 'Claude / ChatGPT',
     title: 'AI導入の企画を壁打ちする',
     situation: '店舗の売上予測にAIを使えるか、上司に提案したい。',
@@ -96,3 +133,31 @@ export const TASKS = [
   },
 ];
 export const TASK_BY_ID = Object.fromEntries(TASKS.map((t) => [t.id, t]));
+
+export function filterTasks(tasks, toolId) {
+  const words = TOOL_FILTERS.find((f) => f.id === toolId)?.words ?? [];
+  return words.length ? tasks.filter((t) => words.some((w) => t.tool.includes(w))) : tasks;
+}
+
+/** やさしい順、同じ level はステージ順 */
+export const sortTasks = (tasks) => [...tasks].sort((a, b) => a.level - b.level || STAGE_IDS.indexOf(a.stage) - STAGE_IDS.indexOf(b.stage));
+
+/** カテゴリごとにまとめる。お題のないカテゴリは出さない */
+export function groupTasks(tasks, unlocked, best) {
+  return CATEGORIES.map((c) => {
+    const list = sortTasks(tasks.filter((t) => t.category === c.id));
+    return {
+      ...c,
+      total: list.length,
+      tried: list.filter((t) => best[t.id] != null).length,
+      open: list.filter((t) => unlocked.includes(t.stage)),
+      locked: list.filter((t) => !unlocked.includes(t.stage)),
+    };
+  }).filter((g) => g.total > 0);
+}
+
+/** 開いているステージのうち、お題がある最後のステージのカテゴリ */
+export function currentCategories(tasks, unlocked) {
+  const last = STAGE_IDS.findLast((s) => unlocked.includes(s) && tasks.some((t) => t.stage === s));
+  return [...new Set(tasks.filter((t) => t.stage === last).map((t) => t.category))];
+}
