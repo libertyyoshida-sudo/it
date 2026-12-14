@@ -7,6 +7,7 @@ import automation from './automation.js';
 import sg from './sg.js';
 import sc from './sc.js';
 import fe from './fe.js';
+import langs from './langs.js';
 import devtools from './devtools.js';
 import tools from './tools.js';
 import cloud from './cloud.js';
@@ -28,6 +29,7 @@ export const CARDS = [
   ...withStage('sg', sg),
   ...withStage('sc', sc),
   ...withStage('fe', fe),
+  ...withStage('fe', langs),
   ...withStage('devtools', devtools),
   ...withStage('devtools', tools),
   ...withStage('cloud', cloud),

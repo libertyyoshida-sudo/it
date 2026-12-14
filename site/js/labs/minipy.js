@@ -235,7 +235,9 @@ const typeName = (v) => (typeof v === 'string' ? '文字列' : typeof v === 'boo
  * stringEq: 文字列どうしを == で比べてよいか（Java は equals を使う）
  */
 export const PYTHON = { bool: ['True', 'False'], repeat: true, concat: false, strict: false, stringEq: true };
-const KINDS = { int: 'number', String: 'string', boolean: 'boolean', 整数型: 'number', 文字列型: 'string', 論理型: 'boolean' };
+const KINDS = { int: 'number', String: 'string', string: 'string', boolean: 'boolean', bool: 'boolean', 整数型: 'number', 文字列型: 'string', 論理型: 'boolean' };
+// C# の var は、最初の値から型が決まる
+const INFER = { number: 'int', string: 'string', boolean: 'bool' };
 
 function integer(n, line) {
   if (!Number.isSafeInteger(n)) fail(line, '数が大きすぎます');
@@ -266,6 +268,7 @@ function calculate(op, a, b, line, lang = PYTHON) {
   }
   if (op === '+' && typeof a === 'string' && typeof b === 'string') return text(a + b, line);
   if (op === '+' && lang.concat && (typeof a === 'string' || typeof b === 'string')) return text(show(a) + show(b), line);
+  if (op === 'concat') return text(show(a) + show(b), line);
   if (op === 'repeat' && typeof a === 'string' && typeof b === 'number') {
     if (b < 0) fail(line, 'repeat の回数はマイナスにできません');
     if (a.length * b > LIMITS.string) fail(line, `文字列は${LIMITS.string}文字までです`);
@@ -325,11 +328,12 @@ export function execute(program, output, lang = PYTHON) {
     const top = scopes.at(-1);
     if (lang.scoped && (top.vars.has(node.name) || top.kinds.has(node.name))) fail(node.line, `${node.name} はこのブロックですでに宣言されています`);
     if (lang.noShadow && find(node.name)) fail(node.line, `Java では、外側と同じ名前の変数 ${node.name} を宣言できません`);
-    top.kinds.set(node.name, node.declare);
+    const v = node.value ? value(node.value) : undefined;
+    top.kinds.set(node.name, node.declare === 'var' ? INFER[typeof v] : node.declare);
     top.vars.delete(node.name);
     if (node.isConst) top.consts.add(node.name);
     else top.consts.delete(node.name);
-    if (node.value) store(node.name, value(node.value), node.line);
+    if (node.value) store(node.name, v, node.line);
   };
   // { } の中を、新しい置き場所で実行する
   const inner = (body) => {
