@@ -15,8 +15,15 @@ export function codeEditor({ h, getLang, langId, onInput = () => {}, onRun = () 
   let options = [];
   hints.hidden = true;
 
+  // 画面を離れて欄が外れたら、この listener は自分で外す（開き直すたびに増えないように）
   const follow = () => {
     const vv = window.visualViewport;
+    if (!hints.isConnected && hints.dataset.seen) {
+      vv?.removeEventListener('resize', follow);
+      vv?.removeEventListener('scroll', follow);
+      return;
+    }
+    if (hints.isConnected) hints.dataset.seen = '1';
     const covered = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
     hints.style.setProperty('--kb', `${Math.round(covered)}px`);
   };
