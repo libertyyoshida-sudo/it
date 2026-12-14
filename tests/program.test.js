@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { program, judge, nextIndent, NEEDS } from '../site/js/labs/program.js';
+import { stepsFor, judge, nextIndent, NEEDS } from '../site/js/labs/program.js';
+
+const program = { steps: stepsFor('python') };
 import { run } from '../site/js/labs/minipy.js';
 
 const step = (id) => program.steps.find((s) => s.id === id);

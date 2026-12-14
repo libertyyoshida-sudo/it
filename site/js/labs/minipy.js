@@ -2,13 +2,13 @@
 // 対応する書き方は Python と同じ結果にし、それ以外はエラーにする。
 export const LIMITS = { source: 2000, depth: 50, steps: 10000, lines: 200, output: 5000, string: 1000 };
 
-class MiniError extends Error {
+export class MiniError extends Error {
   constructor(line, message) {
     super(message);
     this.line = line;
   }
 }
-const fail = (line, message) => {
+export const fail = (line, message) => {
   throw new MiniError(line, message);
 };
 
@@ -214,8 +214,9 @@ export function parse(source) {
 /** お題の条件に使う「書かれた構文」の一覧 */
 export function features(program, found = new Set()) {
   for (const node of program) {
-    found.add(node.type === 'assign' ? 'var' : node.type);
-    if (node.type === 'for') features(node.body, found);
+    found.add({ assign: 'var', cfor: 'for', do: 'while' }[node.type] || node.type);
+    if (node.type === 'cfor' && node.init) features([node.init], found);
+    if (['for', 'cfor', 'while', 'do'].includes(node.type)) features(node.body, found);
     if (node.type === 'if') {
       if (node.branches.length > 1) found.add('elif');
       if (node.orelse) found.add('else');
@@ -226,8 +227,15 @@ export function features(program, found = new Set()) {
   return found;
 }
 
-const typeName = (v) => (typeof v === 'string' ? '文字列' : typeof v === 'boolean' ? 'True/False' : '数');
-const show = (v) => (typeof v === 'boolean' ? (v ? 'True' : 'False') : String(v));
+const typeName = (v) => (typeof v === 'string' ? '文字列' : typeof v === 'boolean' ? '真偽値' : '数');
+
+/**
+ * 言語ごとのちがい。Python 以外の言語は、それぞれの読み取り部分（cfamily.js・pseudo.js）が同じ形の木を作り、ここで実行する。
+ * bool: 真偽値の表示 / repeat: 文字列 * 数 で反復 / concat: 文字列 + 何でも で連結 / strict: === のように型もそろえて比べる
+ * stringEq: 文字列どうしを == で比べてよいか（Java は equals を使う）
+ */
+export const PYTHON = { bool: ['True', 'False'], repeat: true, concat: false, strict: false, stringEq: true };
+const KINDS = { int: 'number', String: 'string', boolean: 'boolean', 整数型: 'number', 文字列型: 'string', 論理型: 'boolean' };
 
 function integer(n, line) {
   if (!Number.isSafeInteger(n)) fail(line, '数が大きすぎます');
@@ -238,12 +246,17 @@ function text(s, line) {
   return s;
 }
 
-function calculate(op, a, b, line) {
+function calculate(op, a, b, line, lang = PYTHON) {
+  const show = (v) => (typeof v === 'boolean' ? lang.bool[v ? 0 : 1] : String(v));
   if (typeof a === 'number' && typeof b === 'number') {
     if (op === '+') return integer(a + b, line);
     if (op === '-') return integer(a - b, line);
     if (op === '*') return integer(a * b, line);
     if (b === 0) fail(line, '0で割ることはできません');
+    // quot・rem は 0 の方向へ切り捨て（Java・C と同じ）。/ は割り切れるときだけ（小数はこのラボでは扱わない）
+    if (op === 'quot') return integer(Math.trunc(a / b), line);
+    if (op === 'rem') return integer(a % b, line);
+    if (op === '/') return a % b === 0 ? integer(a / b, line) : fail(line, '割り切れないので小数になります。このラボは整数だけです（商は Math.floor(a / b)）');
     // Python の // は切り下げ、% の符号は割る数にそろう
     const r = a % b;
     const down = r !== 0 && r < 0 !== b < 0;
@@ -252,18 +265,30 @@ function calculate(op, a, b, line) {
     return integer((a - r) / b - (down ? 1 : 0), line);
   }
   if (op === '+' && typeof a === 'string' && typeof b === 'string') return text(a + b, line);
-  if (op === '*') {
+  if (op === '+' && lang.concat && (typeof a === 'string' || typeof b === 'string')) return text(show(a) + show(b), line);
+  if (op === 'repeat' && typeof a === 'string' && typeof b === 'number') {
+    if (b < 0) fail(line, 'repeat の回数はマイナスにできません');
+    if (a.length * b > LIMITS.string) fail(line, `文字列は${LIMITS.string}文字までです`);
+    return a.repeat(b);
+  }
+  if (op === '*' && lang.repeat) {
     const [s, n] = typeof a === 'string' ? [a, b] : [b, a];
     if (typeof s === 'string' && typeof n === 'number') {
       if (s.length * n > LIMITS.string) fail(line, `文字列は${LIMITS.string}文字までです`);
       return s === '' || n <= 0 ? '' : s.repeat(n);
     }
   }
-  return fail(line, `${typeName(a)}と${typeName(b)}は「${op}」で計算できません`);
+  const sign = { quot: '÷', rem: lang.bool[0] === 'True' ? '%' : 'mod' }[op] || op;
+  return fail(line, `${typeName(a)}と${typeName(b)}は「${sign}」で計算できません`);
 }
 
-function compare(op, a, b, line) {
+function compare(op, a, b, line, lang = PYTHON) {
   if (op === '==' || op === '!=') {
+    if (!lang.stringEq && (typeof a === 'string' || typeof b === 'string')) fail(line, 'Java の文字列は == ではなく equals で比べます（このラボでは扱いません）');
+    if (lang.strict) {
+      const same = typeof a === typeof b && a === b;
+      return op === '==' ? same : !same;
+    }
     // Python では True == 1、文字列と数はいつも等しくない
     const same = (typeof a === 'string') === (typeof b === 'string') && (typeof a === 'string' ? a === b : Number(a) === Number(b));
     return op === '==' ? same : !same;
@@ -274,14 +299,25 @@ function compare(op, a, b, line) {
   return op === '<=' ? a <= b : a >= b;
 }
 
-function execute(program, output) {
+export function execute(program, output, lang = PYTHON) {
+  const show = (v) => (typeof v === 'boolean' ? lang.bool[v ? 0 : 1] : String(v));
   const vars = new Map();
+  const kinds = new Map(); // 型を宣言した変数 → 型名
+  const consts = new Set();
   let steps = 0;
   let size = 0;
   const tick = (line) => {
     if (++steps > LIMITS.steps) fail(line, `実行が${LIMITS.steps}回を超えたので止めました。くり返しの回数を確かめよう`);
   };
-  const lookup = (name, line) => (vars.has(name) ? vars.get(name) : fail(line, `変数 ${name} はまだ作られていません（文字として表示するなら " " で囲みます）`));
+  const lookup = (name, line) => {
+    if (vars.has(name)) return vars.get(name);
+    return fail(line, kinds.has(name) ? `変数 ${name} にはまだ値が入っていません` : `変数 ${name} はまだ作られていません（文字として表示するなら " " で囲みます）`);
+  };
+  const store = (name, v, line) => {
+    const kind = kinds.get(name);
+    if (KINDS[kind] && v !== undefined && typeof v !== KINDS[kind]) fail(line, `${name} は ${kind} の変数なので、${typeName(v)}は入れられません`);
+    if (v !== undefined) vars.set(name, v);
+  };
 
   const value = (node) => {
     switch (node.type) {
@@ -297,7 +333,7 @@ function execute(program, output) {
         let left = value(node.first);
         for (const { op, right, line } of node.rest) {
           const r = value(right);
-          if (!compare(op, left, r, line)) return false;
+          if (!compare(op, left, r, line, lang)) return false;
           left = r;
         }
         return true;
@@ -307,24 +343,57 @@ function execute(program, output) {
         // and / or は Python と同じく、True/False ではなく値そのものを返す
         if (node.op === 'and') return left ? value(node.right) : left;
         if (node.op === 'or') return left || value(node.right);
-        return calculate(node.op, left, value(node.right), node.line);
+        return calculate(node.op, left, value(node.right), node.line, lang);
       }
     }
   };
 
+  const truthy = (node, line) => {
+    const v = value(node);
+    if (lang !== PYTHON && typeof v !== 'boolean') fail(line, '条件には、比べる式（x > 0 など）を書きます');
+    return v;
+  };
+  const loop = (node, test, body, after) => {
+    while (test()) {
+      tick(node.line);
+      block(body);
+      if (after) block([after]);
+    }
+  };
   const block = (body) => {
     for (const node of body) {
       tick(node.line);
       if (node.type === 'assign') {
+        if (node.declare) {
+          kinds.set(node.name, node.declare);
+          vars.delete(node.name);
+          if (node.isConst) consts.add(node.name);
+          else consts.delete(node.name);
+          if (node.value) store(node.name, value(node.value), node.line);
+          continue;
+        }
+        if (consts.has(node.name)) fail(node.line, `${node.name} は const なので、値を変えられません（変えるなら let）`);
         const v = value(node.value);
-        vars.set(node.name, node.op === '=' ? v : calculate(node.op[0], lookup(node.name, node.line), v, node.line));
+        store(node.name, node.op === '=' ? v : calculate(node.op.slice(0, -1), lookup(node.name, node.line), v, node.line, lang), node.line);
+      } else if (node.type === 'cfor') {
+        if (node.init) block([node.init]);
+        loop(node, () => truthy(node.test, node.line), node.body, node.update);
+      } else if (node.type === 'while') {
+        loop(node, () => truthy(node.test, node.line), node.body);
+      } else if (node.type === 'do') {
+        let first = true;
+        loop(node, () => {
+          if (!first) return truthy(node.test, node.line);
+          first = false;
+          return true;
+        }, node.body);
       } else if (node.type === 'print') {
         const out = `${node.args.map((a) => show(value(a))).join(' ')}\n`;
         size += out.length;
         if (output.length >= LIMITS.lines || size > LIMITS.output) fail(node.line, '表示が多すぎるので止めました');
         output.push(out);
       } else if (node.type === 'if') {
-        const hit = node.branches.find((b) => value(b.test));
+        const hit = node.branches.find((b) => (lang === PYTHON ? value(b.test) : truthy(b.test, node.line)));
         block(hit ? hit.body : node.orelse || []);
       } else {
         const n = node.args.map(value);
@@ -343,13 +412,13 @@ function execute(program, output) {
 }
 
 /** 実行して、表示された文字とエラーを返す。エラーの前に表示した分は残る */
-export function run(source) {
+export function run(source, read = parse, lang = PYTHON) {
   const output = [];
   let program = [];
   let error = null;
   try {
-    program = parse(source);
-    execute(program, output);
+    program = read(source);
+    execute(program, output, lang);
   } catch (e) {
     if (!(e instanceof MiniError)) throw e;
     error = { line: e.line, message: e.message };
