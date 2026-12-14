@@ -232,7 +232,7 @@ export function features(program, found = new Set()) {
   return found;
 }
 
-const typeName = (v) => (Array.isArray(v) ? '配列' : typeof v === 'string' ? '文字列' : typeof v === 'boolean' ? '真偽値' : '数');
+const typeName = (v) => (Array.isArray(v) ? `${v.length ? typeName(v.flat(Infinity)[0] ?? 0) : ''}の配列` : typeof v === 'string' ? '文字列' : typeof v === 'boolean' ? '真偽値' : '数');
 
 /**
  * 言語ごとのちがい。Python 以外の言語は、それぞれの読み取り部分（cfamily.js・pseudo.js）が同じ形の木を作り、ここで実行する。
@@ -241,6 +241,12 @@ const typeName = (v) => (Array.isArray(v) ? '配列' : typeof v === 'string' ? '
  */
 export const PYTHON = { bool: ['True', 'False'], repeat: true, concat: false, strict: false, stringEq: true, origin: 0 };
 const KINDS = { int: 'number', String: 'string', string: 'string', boolean: 'boolean', bool: 'boolean', 整数型: 'number', 文字列型: 'string', 論理型: 'boolean', 整数型の配列: 'object', 文字列型の配列: 'object', 論理型の配列: 'object' };
+// 値が、宣言した型に合うか。配列は、中の要素（二次元なら、その中の要素）まですべて調べる
+const ELEMENT = { 整数型の配列: 'number', 文字列型の配列: 'string', 論理型の配列: 'boolean' };
+function fits(kind, v) {
+  if (!Object.hasOwn(ELEMENT, kind)) return typeof v === KINDS[kind];
+  return Array.isArray(v) && v.every((e) => (Array.isArray(e) ? fits(kind, e) : typeof e === ELEMENT[kind]));
+}
 // C# の var は、最初の値から型が決まる
 const INFER = { number: 'int', string: 'string', boolean: 'bool' };
 
@@ -339,7 +345,7 @@ export function execute(program, output, lang = PYTHON) {
   const store = (name, v, line) => {
     const sc = find(name) || scopes.at(-1);
     const kind = sc.kinds.get(name);
-    if (KINDS[kind] && typeof v !== KINDS[kind]) fail(line, `${name} は ${kind} の変数なので、${typeName(v)}は入れられません`);
+    if (KINDS[kind] && !fits(kind, v)) fail(line, `${name} は ${kind} の変数なので、${typeName(v)}は入れられません`);
     sc.vars.set(name, v);
   };
   const declare = (node) => {
@@ -400,7 +406,7 @@ export function execute(program, output, lang = PYTHON) {
     }
     if (f.ret) {
       if (result === undefined) fail(node.line, `関数 ${f.name} は return で値を返します`);
-      if (typeof result !== KINDS[f.ret]) fail(node.line, `関数 ${f.name} は ${f.ret} を返す約束なので、${typeName(result)}は返せません`);
+      if (!fits(f.ret, result)) fail(node.line, `関数 ${f.name} は ${f.ret} を返す約束なので、${typeName(result)}は返せません`);
     } else if (result !== undefined) fail(node.line, `関数 ${f.name} は値を返さない約束です`);
     return result;
   };

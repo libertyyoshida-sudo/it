@@ -106,3 +106,20 @@ test('擬似言語の Enter: ○ の行の次も、1段深くなる', async () =
   assert.equal(pseudoIndent('  return x'), '  ');
   assert.equal(pseudoIndent('if (x > 0)'), '  ');
 });
+
+test('宣言は、かっこの外のカンマだけで区切る（配列や関数の引数のカンマで切らない）', () => {
+  assert.equal(out('整数型: x ← 1\n整数型: y ← 2\n整数型: z ← 3\n整数型の配列: a ← {x, y, z}\n出力(a[1], a[2], a[3])'), '1 2 3\n');
+  assert.equal(out('○整数型: add3(整数型: a, 整数型: b, 整数型: c)\n  return a + b + c\n整数型: x ← 1\n整数型: y ← 2\n整数型: z ← 3\n整数型: s ← add3(x, y, z)\n出力(s)'), '6\n');
+  assert.equal(out('整数型: a ← 1, b ← 2\n出力(a + b)'), '3\n');
+  assert.equal(out('文字列型: s ← "a, b", t ← "c"\n出力(s, t)'), 'a, b c\n');
+});
+
+test('配列の要素の型も、宣言した型と合わせる', () => {
+  fails('整数型の配列: a ← {"abc"}', /整数型の配列 の変数なので、文字列の配列は入れられません/);
+  fails('文字列型の配列: a ← {1, 2}', /文字列型の配列 の変数なので、数の配列/);
+  fails('整数型の配列: m ← {{1}, {"x"}}', /整数型の配列/);
+  fails('○整数型の配列: f(整数型の配列: a)\n  return a\n出力(要素数(f({"a"})))', /文字列の配列/, 3);
+  fails('○整数型の配列: f()\n  return {"a"}\n出力(要素数(f()))', /文字列の配列は返せません/, 3);
+  assert.equal(out('○整数型の配列: f(整数型の配列: a)\n  return a\n出力(要素数(f({1, 2})))'), '2\n');
+  assert.equal(out('整数型の配列: m ← {{1, 2}, {3, 4}}\n出力(m[2][2])'), '4\n');
+});

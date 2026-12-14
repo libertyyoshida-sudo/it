@@ -134,8 +134,8 @@ function expression(text, line, declared) {
   return node;
 }
 
-function list(text, line, declared) {
-  // かっこの外の「,」で区切る（文字列の中の「,」は区切らない）
+// かっこ・波かっこ・角かっこの外の「,」で区切る（文字列の中の「,」は区切らない）
+function splitTop(text) {
   const parts = [];
   let depth = 0;
   let quote = false;
@@ -152,6 +152,11 @@ function list(text, line, declared) {
     }
   }
   parts.push(text.slice(start));
+  return parts;
+}
+
+function list(text, line, declared) {
+  const parts = splitTop(text);
   if (parts.length === 1 && !parts[0].trim()) return [];
   return parts.map((p) => expression(p, line, declared));
 }
@@ -268,7 +273,7 @@ export function parsePseudo(source) {
     if (typeMatch && /型(の配列)?$/.test(typeMatch[1])) {
       const kind = TYPES[typeMatch[1]];
       if (!kind) fail(line, `${typeMatch[1]} はこのラボでは使えません（整数型・文字列型・論理型と、その配列）`);
-      const items = typeMatch[2].split(/[,，](?=\s*[A-Za-z_][A-Za-z0-9_]*\s*(?:←|<-|[,，]|$))/);
+      const items = splitTop(typeMatch[2]);
       const nodes = items.map((item) => {
         const m = item.trim().match(/^([A-Za-z_][A-Za-z0-9_]*)\s*(?:(?:←|<-)\s*(.+))?$/);
         if (!m) fail(line, '宣言は「整数型: x」か「整数型: x ← 0」の形で書きます（変数名は半角英字）');
