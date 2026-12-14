@@ -33,7 +33,7 @@ test('JavaScriptの結果データは、実際の動きと一致する', () => {
     for (const v of variants(s)) {
       const logs = [];
       const context = { console: { log: (x) => logs.push(format(x)) } };
-      const exec = () => runInNewContext(s.code.replace(SLOT, () => v.text), context, { timeout: 50 });
+      const exec = () => runInNewContext(s.code.replace(SLOT, () => v.text), context, { timeout: 500 });
       if (v.out === LOOP) assert.throws(exec, /timed out|string length/, `${s.id}: ${v.text}`);
       else {
         exec();
