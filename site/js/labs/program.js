@@ -1,5 +1,6 @@
 import { LIMITS } from './minipy.js';
 import { LANGS, LANG_IDS } from './langs.js';
+import { suggest, accept, enterTarget } from './complete.js';
 
 export const NEEDS = LANGS.python.names;
 const INDENT = '    ';
@@ -249,6 +250,10 @@ export const program = {
     const indent = h('button', { type: 'button', class: 'btn' }, '字下げを入れる');
     const reset = h('button', { type: 'button', class: 'btn quiet' }, '最初に戻す');
     const symbols = h('div', { class: 'row symbols' });
+    // 入力補完の候補バー。タップか Tab で確定（ボタンを押してもエディタからフォーカスを外さない）
+    const hints = h('div', { class: 'row suggest', role: 'listbox', 'aria-label': '入力の候補' });
+    let options = [];
+    hints.hidden = true;
     const note = h('p', { class: 'note' });
     const output = h('pre', { class: 'code', translate: 'no' });
     const result = h('p', { class: 'sub', role: 'status' });
@@ -268,6 +273,25 @@ export const program = {
         tabs[i].classList.toggle('on', s === step);
         tabs[i].setAttribute('aria-pressed', String(s === step));
       });
+    };
+    const showHints = () => {
+      options = document.activeElement === editor && editor.selectionStart === editor.selectionEnd
+        ? suggest(lang, editor.value.slice(0, editor.selectionStart), editor.value) : [];
+      hints.replaceChildren(...options.map((item, i) => {
+        const b = h('button', { type: 'button', class: `hint${i ? '' : ' first'}${item.kind === 'name' ? ' name' : ''}`, role: 'option', translate: 'no' }, item.label);
+        b.addEventListener('pointerdown', (e) => e.preventDefault());
+        b.addEventListener('click', () => choose(item));
+        return b;
+      }));
+      hints.hidden = !options.length;
+    };
+    const choose = (item) => {
+      const r = accept(editor.value, editor.selectionStart, item, LANGS[lang].unit);
+      editor.value = r.value;
+      editor.setSelectionRange(r.cursor, r.cursor);
+      drafts.set(step.id, editor.value);
+      editor.focus();
+      showHints();
     };
     const insert = (text) => {
       editor.setRangeText(text, editor.selectionStart, editor.selectionEnd, 'end');
@@ -299,7 +323,7 @@ export const program = {
       lastLang = id;
       const at = list.indexOf(step);
       list = stepsFor(id);
-      note.textContent = `${LANGS[id].note}　Ctrl（⌘）+Enter でも実行できます。`;
+      note.textContent = `${LANGS[id].note}　1文字打つと候補が出ます（タップか Tab で確定、Esc で閉じる）。Ctrl（⌘）+Enter でも実行できます。`;
       symbols.replaceChildren(...(LANGS[id].symbols || []).map((sym) => h('button', { type: 'button', class: 'btn quiet', onclick: () => {
         insert(sym === 'mod' ? ' mod ' : sym);
         editor.focus();
@@ -307,18 +331,42 @@ export const program = {
       open(list[Math.max(at, 0)]);
     };
 
-    editor.addEventListener('input', () => drafts.set(step.id, editor.value));
+    editor.addEventListener('input', () => {
+      drafts.set(step.id, editor.value);
+      showHints();
+    });
+    for (const type of ['click', 'keyup', 'focus']) editor.addEventListener(type, (e) => {
+      if (type !== 'keyup' || !['Enter', 'Tab', 'Escape'].includes(e.key)) showHints();
+    });
+    editor.addEventListener('blur', () => {
+      hints.hidden = true;
+    });
     editor.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' || e.isComposing) return;
+      if (e.isComposing) return;
+      if (e.key === 'Escape' && options.length) {
+        e.preventDefault();
+        options = [];
+        hints.hidden = true;
+        return;
+      }
+      if (e.key === 'Tab' && !e.shiftKey) {
+        // 候補があれば1番目を確定、無ければ字下げを入れる（エディタの外へは Shift+Tab で移れる）
+        e.preventDefault();
+        if (options.length) choose(options[0]);
+        else insert(LANGS[lang].unit);
+        return;
+      }
+      if (e.key !== 'Enter') return;
       if (e.ctrlKey || e.metaKey) {
         e.preventDefault();
         execute();
         return;
       }
-      const space = LANGS[lang].indent(editor.value.slice(0, editor.selectionStart));
-      if (!space) return;
       e.preventDefault();
-      insert(`\n${space}`);
+      const target = enterTarget(editor.value, editor.selectionStart);
+      editor.setSelectionRange(target.pos, target.pos);
+      if (target.newline) insert(`\n${LANGS[lang].indent(editor.value.slice(0, target.pos))}`);
+      showHints();
     });
     start.addEventListener('click', execute);
     indent.addEventListener('click', () => {
@@ -335,7 +383,7 @@ export const program = {
       h('p', { class: 'note' }, '練習する言語'), h('div', { class: 'goal-picker' }, langButtons),
       h('div', { class: 'goal-picker' }, tabs), task,
       h('p', { class: 'note' }, '目標の表示（これと同じになれば正解）'), expected,
-      note, editor, symbols, h('div', { class: 'row' }, start, indent, reset),
+      note, editor, hints, symbols, h('div', { class: 'row' }, start, indent, reset),
       h('p', { class: 'note' }, '実行結果'), output, result, answer, talk);
   },
 };
