@@ -279,12 +279,22 @@ export const program = {
         ? suggest(lang, editor.value.slice(0, editor.selectionStart), editor.value) : [];
       hints.replaceChildren(...options.map((item, i) => {
         const b = h('button', { type: 'button', class: `hint${i ? '' : ' first'}${item.kind === 'name' ? ' name' : ''}`, role: 'option', translate: 'no' }, item.label);
-        b.addEventListener('pointerdown', (e) => e.preventDefault());
+        // ボタンを押してもエディタからフォーカスを外さない（外れるとキーボードが閉じて候補も消える）
+        for (const type of ['pointerdown', 'mousedown']) b.addEventListener(type, (e) => e.preventDefault());
         b.addEventListener('click', () => choose(item));
         return b;
       }));
       hints.hidden = !options.length;
+      follow();
     };
+    // スマホでは画面のキーボードが候補バーをおおってしまう。見えている範囲（visualViewport）の下はしに合わせて、候補バーを浮かせる
+    const follow = () => {
+      const vv = window.visualViewport;
+      const covered = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+      hints.style.setProperty('--kb', `${Math.round(covered)}px`);
+    };
+    window.visualViewport?.addEventListener('resize', follow);
+    window.visualViewport?.addEventListener('scroll', follow);
     const choose = (item) => {
       const r = accept(editor.value, editor.selectionStart, item, LANGS[lang].unit);
       editor.value = r.value;
@@ -335,7 +345,7 @@ export const program = {
       drafts.set(step.id, editor.value);
       showHints();
     });
-    for (const type of ['click', 'keyup', 'focus']) editor.addEventListener(type, (e) => {
+    for (const type of ['click', 'keyup', 'focus', 'pointerup', 'touchend']) editor.addEventListener(type, (e) => {
       if (type !== 'keyup' || !['Enter', 'Tab', 'Escape'].includes(e.key)) showHints();
     });
     editor.addEventListener('blur', () => {
