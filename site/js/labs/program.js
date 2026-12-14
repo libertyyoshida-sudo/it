@@ -159,51 +159,61 @@ const ALT = {
   hello: {
     js: { starter: '', answer: 'console.log("こんにちは");', hinata: 'console.log は「画面（コンソール）に書いて」というお願い。文字は " " で囲むよ。', kernel: 'console は実行環境が用意するオブジェクト、log はそのメソッドじゃ。末尾の ; は省略もできるが、付ける流儀が多い。' },
     java: { starter: '', answer: 'System.out.println("こんにちは");', hinata: 'System.out.println は「1行書いて改行して」というお願い。長いけど、決まり文句として覚えよう。', kernel: 'System クラスの静的フィールド out（標準出力）の println メソッドじゃ。Java では文の終わりの ; は省略できぬ。' },
+    cs: { starter: '', answer: 'Console.WriteLine("こんにちは");', hinata: 'Console.WriteLine は「1行書いて改行して」というお願い。C# では文の終わりに ; を付けるよ。', kernel: 'Console クラスの静的メソッド WriteLine じゃ。C# 9 以降は、Program.cs に Main メソッドを書かずに文を並べられる（トップレベルステートメント）。' },
     pseudo: { starter: '', answer: '出力("こんにちは")', hinata: '擬似言語は、試験のために日本語まじりで書くプログラム。表示は、このラボだけの 出力(…) を使うよ。', kernel: '試験の擬似言語には表示の命令がない。問題では、関数の戻り値や変数の値を追跡して答えるのじゃ。' },
   },
   var: {
     js: { starter: '', answer: 'let price = 120;\nlet count = 3;\nconsole.log(price * count);', kernel: 'let は再代入できる変数、const は再代入できない定数を宣言する。値を変えないなら const を選ぶのが定石じゃ。' },
     java: { starter: '', answer: 'int price = 120;\nint count = 3;\nSystem.out.println(price * count);', kernel: 'Java は静的型付け。int は整数の型で、宣言した型と違う値は入れられぬ（コンパイルの時点で誤りになる）。' },
+    cs: { starter: '', answer: 'int price = 120;\nint count = 3;\nConsole.WriteLine(price * count);', kernel: 'C# は静的型付けじゃ。var price = 120; と書けば、右辺から int と推論される。型が消えるわけではない。' },
     pseudo: { starter: '', answer: '整数型: price ← 120\n整数型: count ← 3\n出力(price × count)', kernel: '擬似言語では「型名: 変数名」で宣言し、← で代入する。掛け算は ×、= は「等しい」の比較じゃ。' },
   },
   calc: {
     js: { starter: 'let sweets = 17;\nlet people = 5;\n', answer: 'let sweets = 17;\nlet people = 5;\nconsole.log(Math.floor(sweets / people), sweets % people);', hinata: 'JavaScript の / は小数まで計算するの。何個ずつかは Math.floor（切り捨て）で整数にするよ。', kernel: 'JavaScript の数は浮動小数点数じゃ。% は剰余で、符号は割られる数にそろう（Python とは負の数で違う）。' },
     java: { starter: 'int sweets = 17;\nint people = 5;\n', answer: 'int sweets = 17;\nint people = 5;\nSystem.out.println(sweets / people + " " + sweets % people);', hinata: 'Java の int どうしの / は、最初から「何個ずつ」の整数になるよ。2つ並べるときは " " をはさんで + でつなぐの。', kernel: 'int どうしの除算は 0 の方向へ切り捨てる。文字列と数の + は、数を文字列に変換して連結するのじゃ。' },
+    cs: { starter: 'int sweets = 17;\nint people = 5;\n', answer: 'int sweets = 17;\nint people = 5;\nConsole.WriteLine($"{sweets / people} {sweets % people}");', hinata: 'int どうしの / は「何個ずつ」の整数になるよ。$"…{式}…" と書くと、{ } の中の値を文字の中に埋め込めるの。', kernel: '$ を付けた文字列は文字列補間じゃ。int の除算は 0 の方向へ切り捨て、% は剰余で符号は割られる数にそろう。' },
     pseudo: { starter: '整数型: sweets ← 17\n整数型: people ← 5\n', answer: '整数型: sweets ← 17\n整数型: people ← 5\n出力(sweets ÷ people, sweets mod people)', hinata: '÷ で「何個ずつ」、mod で「いくつ残る」。mod は試験でもよく出るよ。', kernel: 'mod は剰余算じゃ。試験では ÷ の結果の扱いを問題文で定めることが多い。このラボでは整数の商にしておる。' },
   },
   if: {
     js: { starter: 'let score = 75;\n', answer: 'let score = 75;\nif (score >= 60) {\n  console.log("合格");\n} else {\n  console.log("不合格");\n}', hinata: '条件は ( ) で囲んで、実行する中身は { } で囲むよ。', kernel: '{ } がブロックを表す。字下げは見やすさのためで、文法上の意味はない（Python との大きな違い）。' },
     java: { starter: 'int score = 75;\n', answer: 'int score = 75;\nif (score >= 60) {\n  System.out.println("合格");\n} else {\n  System.out.println("不合格");\n}', hinata: '条件は ( ) で囲んで、実行する中身は { } で囲むよ。', kernel: 'Java の if の条件は boolean 型でなければならぬ。if (score) のような書き方はコンパイルエラーじゃ。' },
+    cs: { starter: 'int score = 75;\n', answer: 'int score = 75;\nif (score >= 60)\n{\n    Console.WriteLine("合格");\n}\nelse\n{\n    Console.WriteLine("不合格");\n}', hinata: '条件は ( ) で、中身は { } で囲むよ。C# では { を次の行に書く書き方がよく使われるの。', kernel: 'C# の if の条件は bool 型でなければならぬ。{ を改行して書くのは .NET の標準的なコーディング規約の流儀じゃ。' },
     pseudo: { starter: '整数型: score ← 75\n', answer: '整数型: score ← 75\nif (score ≧ 60)\n  出力("合格")\nelse\n  出力("不合格")\nendif', hinata: 'if の終わりには endif。どこまでが if の中か、はっきり分かるね。', kernel: '擬似言語の「以上」は ≧ じゃ。if は endif で閉じる。字下げは読みやすさのためである。' },
   },
   elif: {
     js: { starter: 'let temp = 28;\n', answer: 'let temp = 28;\nif (temp >= 30) {\n  console.log("暑い");\n} else if (temp >= 20) {\n  console.log("快適");\n} else {\n  console.log("寒い");\n}', kernel: 'else if は「else の中に if がある」形じゃ。前の条件が偽のときだけ評価される。' },
     java: { starter: 'int temp = 28;\n', answer: 'int temp = 28;\nif (temp >= 30) {\n  System.out.println("暑い");\n} else if (temp >= 20) {\n  System.out.println("快適");\n} else {\n  System.out.println("寒い");\n}', kernel: 'else if は「else の中に if がある」形じゃ。前の条件が偽のときだけ評価される。' },
+    cs: { starter: 'int temp = 28;\n', answer: 'int temp = 28;\nif (temp >= 30)\n{\n    Console.WriteLine("暑い");\n}\nelse if (temp >= 20)\n{\n    Console.WriteLine("快適");\n}\nelse\n{\n    Console.WriteLine("寒い");\n}', kernel: 'else if は「else の中に if がある」形じゃ。値で分けるだけなら switch 式という書き方もある（このラボでは扱わぬ）。' },
     pseudo: { starter: '整数型: temp ← 28\n', answer: '整数型: temp ← 28\nif (temp ≧ 30)\n  出力("暑い")\nelseif (temp ≧ 20)\n  出力("快適")\nelse\n  出力("寒い")\nendif', kernel: '擬似言語では elseif と1語で書く。上から順に評価し、最初に真になった処理だけを実行するのじゃ。' },
   },
   for: {
     js: { starter: '', answer: 'for (let i = 1; i <= 5; i++) {\n  console.log(i);\n}', hinata: 'for ( 始め; 続ける条件; 1回ごとにすること ) の3つを書くよ。i++ は「1増やす」。', kernel: '初期化式・条件式・更新式の3部構成じゃ。条件式は毎回の実行の前に評価される。' },
     java: { starter: '', answer: 'for (int i = 1; i <= 5; i++) {\n  System.out.println(i);\n}', hinata: 'for ( 始め; 続ける条件; 1回ごとにすること ) の3つを書くよ。i++ は「1増やす」。', kernel: '初期化式・条件式・更新式の3部構成じゃ。int i はこの for の中だけで有効な変数である。' },
+    cs: { starter: '', answer: 'for (int i = 1; i <= 5; i++)\n{\n    Console.WriteLine(i);\n}', hinata: 'for ( 始め; 続ける条件; 1回ごとにすること ) の3つを書くよ。i++ は「1増やす」。', kernel: '初期化式・条件式・更新式の3部構成じゃ。配列やリストを順に回すなら foreach もよく使う。' },
     pseudo: { starter: '整数型: i\n', answer: '整数型: i\nfor (i を 1 から 5 まで 1 ずつ増やす)\n  出力(i)\nendfor', hinata: '「i を 1 から 5 まで 1 ずつ増やす」と、日本語で書けるよ。終わりは endfor。', kernel: '擬似言語の for は「まで」の値を含む。Python の range(1, 6) と同じ範囲じゃ。' },
   },
   sum: {
     js: { starter: 'let total = 0;\n', answer: 'let total = 0;\nfor (let i = 1; i <= 10; i++) {\n  total += i;\n}\nconsole.log(total);', kernel: 'total += i は total = total + i と同じ結果じゃ。console.log を } の後に書けば、ループの後に1回だけ実行される。' },
     java: { starter: 'int total = 0;\n', answer: 'int total = 0;\nfor (int i = 1; i <= 10; i++) {\n  total += i;\n}\nSystem.out.println(total);', kernel: 'total += i は total = total + i と同じ結果じゃ。total は for の外で宣言しておかぬと、ループの後で使えぬ。' },
+    cs: { starter: 'int total = 0;\n', answer: 'int total = 0;\nfor (int i = 1; i <= 10; i++)\n{\n    total += i;\n}\nConsole.WriteLine(total);', kernel: 'total += i は total = total + i と同じ結果じゃ。C# では、外側にある変数と同じ名前の変数を内側で宣言するとエラーになる。' },
     pseudo: { starter: '整数型: total ← 0\n', answer: '整数型: total ← 0\n整数型: i\nfor (i を 1 から 10 まで 1 ずつ増やす)\n  total ← total + i\nendfor\n出力(total)', kernel: '擬似言語に += はない。total ← total + i と書く。科目Bでは、こうした変数の値の移り変わりを追う問題が多いのじゃ。' },
   },
   even: {
     js: { starter: '', answer: 'for (let i = 1; i <= 10; i++) {\n  if (i % 2 === 0) {\n    console.log(i);\n  }\n}', kernel: '=== は型と値の両方が等しいかを調べる。== は型を変換してから比べるので、思わぬ結果になりやすい。' },
     java: { starter: '', answer: 'for (int i = 1; i <= 10; i++) {\n  if (i % 2 == 0) {\n    System.out.println(i);\n  }\n}', kernel: 'Java の == は数の比較に使う。= は代入で、if (i % 2 = 0) はコンパイルエラーになる。' },
+    cs: { starter: '', answer: 'for (int i = 1; i <= 10; i++)\n{\n    if (i % 2 == 0)\n    {\n        Console.WriteLine(i);\n    }\n}', kernel: 'C# の == は、数の比較にも、string の中身の比較にも使える（Java とは違う点じゃ）。' },
     pseudo: { starter: '整数型: i\n', answer: '整数型: i\nfor (i を 1 から 10 まで 1 ずつ増やす)\n  if (i mod 2 = 0)\n    出力(i)\n  endif\nendfor', kernel: '擬似言語では、比較の「等しい」は = 、代入は ← じゃ。記号の意味がほかの言語と違うので注意せよ。' },
   },
   stairs: {
     js: { starter: '', answer: 'for (let i = 1; i <= 4; i++) {\n  console.log("★".repeat(i));\n}', hinata: '"★".repeat(3) で ★★★ になるよ。', kernel: 'repeat は文字列のメソッドじゃ。"★" * 3 は数として計算しようとして NaN になる。' },
     java: { starter: '', answer: 'for (int i = 1; i <= 4; i++) {\n  System.out.println("★".repeat(i));\n}', hinata: '"★".repeat(3) で ★★★ になるよ。', kernel: 'String.repeat は Java 11 で入ったメソッドじゃ。String は変更できない（不変）ので、新しい文字列が返る。' },
+    cs: { starter: 'string s = "";\n', answer: 'string s = "";\nfor (int i = 1; i <= 4; i++)\n{\n    s += "★";\n    Console.WriteLine(s);\n}', hinata: '空っぽの文字 s に、1回ごとに ★ を1つずつ足していくよ。', kernel: 'string は不変なので += のたびに新しい文字列ができる。大量に連結するなら StringBuilder を使うのが定石じゃ。' },
     pseudo: { starter: '文字列型: s ← ""\n', answer: '文字列型: s ← ""\n整数型: i\nfor (i を 1 から 4 まで 1 ずつ増やす)\n  s ← s + "★"\n  出力(s)\nendfor', hinata: '空っぽの文字 s に、1回ごとに ★ を1つずつ足していくよ。', kernel: '文字列どうしの + はこのラボで足した書き方じゃ。試験では、文字列の扱いは問題ごとに説明される。' },
   },
   fizzbuzz: {
     js: { starter: '', answer: 'for (let i = 1; i <= 15; i++) {\n  if (i % 15 === 0) {\n    console.log("FizzBuzz");\n  } else if (i % 3 === 0) {\n    console.log("Fizz");\n  } else if (i % 5 === 0) {\n    console.log("Buzz");\n  } else {\n    console.log(i);\n  }\n}', kernel: '3と5の公倍数は15の倍数じゃ。i % 3 === 0 を先に書くと、15は Fizz で確定してしまう。' },
     java: { starter: '', answer: 'for (int i = 1; i <= 15; i++) {\n  if (i % 15 == 0) {\n    System.out.println("FizzBuzz");\n  } else if (i % 3 == 0) {\n    System.out.println("Fizz");\n  } else if (i % 5 == 0) {\n    System.out.println("Buzz");\n  } else {\n    System.out.println(i);\n  }\n}', kernel: '3と5の公倍数は15の倍数じゃ。i % 3 == 0 を先に書くと、15は Fizz で確定してしまう。' },
+    cs: { starter: '', answer: 'for (int i = 1; i <= 15; i++)\n{\n    if (i % 15 == 0)\n    {\n        Console.WriteLine("FizzBuzz");\n    }\n    else if (i % 3 == 0)\n    {\n        Console.WriteLine("Fizz");\n    }\n    else if (i % 5 == 0)\n    {\n        Console.WriteLine("Buzz");\n    }\n    else\n    {\n        Console.WriteLine(i);\n    }\n}', kernel: '3と5の公倍数は15の倍数じゃ。i % 3 == 0 を先に書くと、15は Fizz で確定してしまう。' },
     pseudo: { starter: '整数型: i\n', answer: '整数型: i\nfor (i を 1 から 15 まで 1 ずつ増やす)\n  if (i mod 15 = 0)\n    出力("FizzBuzz")\n  elseif (i mod 3 = 0)\n    出力("Fizz")\n  elseif (i mod 5 = 0)\n    出力("Buzz")\n  else\n    出力(i)\n  endif\nendfor', kernel: '3と5の公倍数は15の倍数じゃ。i mod 3 = 0 を先に書くと、15は Fizz で確定してしまう。' },
   },
 };

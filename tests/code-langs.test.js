@@ -16,10 +16,10 @@ const err = (lang, source, message, line = 1) => {
   assert.equal(error.line, line, source);
 };
 
-test('4つの言語それぞれに10問。書き方の例は正解、はじめの状態は不正解', () => {
-  assert.deepEqual(LANG_IDS, ['python', 'js', 'java', 'pseudo']);
-  assert.equal(program.steps.length, 40);
-  assert.equal(new Set(program.steps.map((s) => s.id)).size, 40);
+test('5つの言語それぞれに10問。書き方の例は正解、はじめの状態は不正解', () => {
+  assert.deepEqual(LANG_IDS, ['python', 'js', 'java', 'cs', 'pseudo']);
+  assert.equal(program.steps.length, 50);
+  assert.equal(new Set(program.steps.map((s) => s.id)).size, 50);
   for (const lang of LANG_IDS) {
     for (const s of stepsFor(lang)) {
       for (const k of ['starter', 'answer', 'kernel', 'hinata', 'mirai']) assert.equal(typeof s[k], 'string', `${s.id}.${k}`);
@@ -133,6 +133,8 @@ test('JavaScript と Java の変数は { } ごとのブロックスコープ', (
   assert.equal(out('java', 'int s = 0;\nfor (int i = 1; i <= 2; i++) {\n  for (int j = 1; j <= 2; j++) {\n    s += i * j;\n  }\n}\nSystem.out.println(s);'), '9\n');
   err('js', 'if (true) {\n  let y = 1\n}\nconsole.log(y)', /まだ作られていません/, 4);
   err('js', 'let a = 1\nlet a = 2', /すでに宣言/, 2);
+  err('js', 'let x = 1\nif (true) {\n  let x = x + 1\n}', /まだ値が入っていません/, 3);
+  err('cs', 'var y = y + 1;', /宣言してから/);
   err('java', 'int i = 0;\nfor (int i = 1; i < 3; i++) {}', /外側と同じ名前/, 2);
 });
 
@@ -146,4 +148,19 @@ test('擬似言語の注釈は、" " の中では消さない', () => {
   assert.equal(out('pseudo', '出力("/*hello*/", "// でも文字") /* 注釈 */ // 注釈'), '/*hello*/ // でも文字\n');
   assert.equal(out('pseudo', '出力("/*")'), '/*\n');
   err('pseudo', '出力(1) /* 閉じない', /同じ行で閉じます/);
+});
+
+test('C#: 文字列補間・var・True/False の表示・int の割り算', () => {
+  assert.equal(out('cs', 'int a = 17;\nint b = 5;\nConsole.WriteLine($"{a / b} {a % b} {-7 / 2}");'), '3 2 -3\n');
+  assert.equal(out('cs', 'var ok = 3 > 2;\nstring s = "x";\nConsole.WriteLine($"{ok} {{s}} {s}");\nConsole.WriteLine(s == "x");\nConsole.WriteLine("合計" + 5);'), 'True {s} x\nTrue\n合計5\n');
+  assert.equal(out('cs', 'String t = "a";\nfor (int i = 0; i < 2; i++)\n{\n    t += "b";\n}\nConsole.WriteLine(t);'), 'abb\n');
+  err('cs', 'var x = 1;\nx = "a";', /int の変数なので、文字列/, 2);
+  err('cs', 'Console.WriteLine(1, 2);', /文字列補間/);
+  err('cs', 'int x = 1\nConsole.WriteLine(x);', /「;」が必要/);
+  err('cs', 'Console.WriteLine($"{}");', /式を書きます/);
+  err('cs', 'Console.WriteLine($"a}");', /}}/);
+  err('cs', 'int i = 0;\nfor (int i = 0; i < 2; i++) {}', /外側と同じ名前/, 2);
+  err('cs', 'var x;', /最初の値/);
+  err('cs', 'print(1);', /Console\.WriteLine/);
+  assert.equal(LANGS.cs.indent('for (int i = 0; i < 3; i++) {'), '    ');
 });

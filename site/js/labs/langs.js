@@ -1,6 +1,6 @@
 // コーディング練習で選べる言語。どれも自前の読み取り部分と minipy.js の実行部分で動く（eval は使わない）
 import { run, PYTHON } from './minipy.js';
-import { parseC, braceIndent, JS_LANG, JAVA_LANG } from './cfamily.js';
+import { parseC, braceIndent, JS_LANG, JAVA_LANG, CS_LANG } from './cfamily.js';
 import { parsePseudo, pseudoIndent, PSEUDO_LANG } from './pseudo.js';
 
 const colonIndent = (before) => {
@@ -30,6 +30,13 @@ export const LANGS = {
     run: (source) => run(source, (s) => parseC(s, 'java'), JAVA_LANG),
     indent: braceIndent, unit: '  ',
     note: 'main メソッドの中身だけを書きます。型は int・String・boolean。文の終わりに「;」。表示は System.out.println（値は1つ、+ でつなぐ）。',
+  },
+  cs: {
+    label: 'C#', icon: '🎮', print: 'Console.WriteLine',
+    names: { var: '変数（int など）', for: 'for', if: 'if', elif: 'else if', else: 'else', while: 'while' },
+    run: (source) => run(source, (s) => parseC(s, 'cs'), CS_LANG),
+    indent: (before) => braceIndent(before, '    '), unit: '    ',
+    note: 'Program.cs にそのまま書く形（トップレベルステートメント）です。型は int・string・bool と var。文の終わりに「;」。表示は Console.WriteLine（値は1つ。$"{a} {b}" の文字列補間か + でつなぐ）。',
   },
   pseudo: {
     label: '擬似言語', icon: '📝', print: '出力',

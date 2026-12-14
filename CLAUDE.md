@@ -31,7 +31,7 @@ ITパスポート → 情報セキュリティマネジメント → 基本情�
   - `js/dojo.js` AI道場のお題とプロンプト採点（6要素: 役割・背景・依頼・条件・出力形式・確かめ方）
   - `js/drill.js` サイバー訓練の分岐シナリオ（攻撃の説明は仕組みと対策の理解にとどめ、実行可能な手順は書かない）
   - `js/labs/` 体験ラボ（`index.js` が一覧、1ラボ1ファイル。`binary.js` が雛形）
-    - コーディング練習（`program.js`）は Python・JavaScript・Java・擬似言語を選べる。実行は自前の `minipy.js`（eval なし）で、`cfamily.js`（JS・Java）と `pseudo.js`（擬似言語）が同じ形の木を作る。言語の設定は `langs.js`
+    - コーディング練習（`program.js`）は Python・JavaScript・Java・C#・擬似言語を選べる。実行は自前の `minipy.js`（eval なし）で、`cfamily.js`（JS・Java・C#）と `pseudo.js`（擬似言語）が同じ形の木を作る。言語の設定は `langs.js`
   - `js/roles.js` しごと図鑑（職種・役職のキャラ）
   - `js/store.js` localStorage の保存と検証（読み込み時に必ず検証する）
   - `js/characters.js` 解説キャラ: ひなた先輩（やさしい例え）/ カーネル博士（本物の専門用語）/ ミライ（AI活用・実務）
