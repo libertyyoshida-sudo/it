@@ -3,7 +3,7 @@ import { CARDS, CARD_BY_ID } from './content/index.js';
 import { STAGES, STAGE_BY_ID, DOMAINS, UNLOCK_RATIO } from './stages.js';
 import { CHARACTER_BY_ID, EXPLAINER, greeting } from './characters.js';
 import { newCard, review, isMastered } from './srs.js';
-import { XP, SESSION_MINUTES, dayKey, streak, levelInfo, stageProgress, unlockedStages, currentStage, planSession, ratingOf, weakDomains, shuffleChoices, isLearned, completeLabStep, isLabDone, labList } from './progress.js';
+import { XP, SESSION_MINUTES, dayKey, streak, levelInfo, stageProgress, unlockedStages, currentStage, planSession, ratingOf, weakDomains, shuffleChoices, isLearned, completeLabStep, isLabDone, labList, groupLabsByStage } from './progress.js';
 import { TASKS, TASK_BY_ID, ELEMENTS, scorePrompt, rank } from './dojo.js';
 import { load, save, emptyState, THEMES } from './store.js';
 import { ROLES, ROLE_GROUPS, ROLE_BY_ID, CAREERS, ABILITIES, careersOf } from './roles.js';
@@ -133,25 +133,34 @@ function viewHome() {
     h('ol', { class: 'stages' }, STAGES.map((s) => {
       const p = prog[s.id];
       const isOpen = open.includes(s.id);
-      return h('li', { class: `stage ${isOpen ? 'open' : 'locked'} ${s.id === cur.id ? 'current' : ''}` },
+      const isCur = s.id === cur.id;
+      const detail = [
+        h('div', { class: 'stage-goal' }, s.goal),
+        bar(p.ratio, `${s.name}の進み具合`),
+        h('div', { class: 'stage-meta' }, `覚えた ${p.learned}/${p.total}　定着 ${p.mastered}`)];
+      const startBtn = isOpen ? h('button', { type: 'button', class: 'btn small', onclick: () => startSession({ minutes: state.goal, stages: [s.id] }) }, 'このステージ') : null;
+      return h('li', { class: `stage ${isOpen ? 'open' : 'locked'} ${isCur ? 'current' : ''}` },
         h('div', { class: 'stage-icon', 'aria-hidden': 'true' }, isOpen ? s.icon : '🔒'),
-        h('div', { class: 'stage-body' },
-          h('div', { class: 'stage-name' }, s.name, s.id === cur.id ? chip('いまここ', 'now') : null),
-          h('div', { class: 'stage-goal' }, s.goal),
-          bar(p.ratio, `${s.name}の進み具合`),
-          h('div', { class: 'stage-meta' }, `覚えた ${p.learned}/${p.total}　定着 ${p.mastered}`)),
-        isOpen ? h('button', { type: 'button', class: 'btn small', onclick: () => startSession({ minutes: state.goal, stages: [s.id] }) }, 'このステージ') : null);
+        h('div', { class: 'stage-body' }, isCur
+          ? [h('div', { class: 'stage-name' }, s.name, chip('いまここ', 'now')), ...detail]
+          : fold(s.name, { count: `覚えた ${p.learned}/${p.total}`, key: `road/${s.id}` }, ...detail, startBtn)),
+        isCur ? startBtn : null);
     })));
 
+  const groups = groupLabsByStage(labList(LABS, state.labs, open));
+  const lastOpen = groups.findLast((g) => g.open)?.stage;
+  const labItem = ({ lab, cleared }) => h('li', {}, h('a', { class: 'lab-item', href: `#/lab/${lab.id}` },
+    h('span', { 'aria-hidden': 'true' }, cleared === lab.steps.length ? '✅' : '🧪'),
+    h('span', {}, h('b', {}, lab.title), h('small', {}, `${cleared}/${lab.steps.length}`))));
   const labs = h('section', { class: 'card pad' },
     h('div', { class: 'card-head' }, h('h2', {}, '🧪 体験ラボ'), h('p', { class: 'sub' }, '手を動かして仕組みをつかむ。🔒は、そのステージが開くと使えます（「きろく」の経験者モードなら全部開きます）')),
-    h('ul', { class: 'lab-list' }, labList(LABS, state.labs, open).map(({ lab, open: ready, cleared }) => {
-      const stage = STAGE_BY_ID[lab.stage];
-      const meta = ready ? `${stage.short}・${cleared}/${lab.steps.length}` : `${stage.short}で開きます`;
-      const icon = !ready ? '🔒' : cleared === lab.steps.length ? '✅' : '🧪';
-      const body = [h('span', { 'aria-hidden': 'true' }, icon), h('span', {}, h('b', {}, lab.title), h('small', {}, meta))];
-      return h('li', {}, ready ? h('a', { class: 'lab-item', href: `#/lab/${lab.id}` }, body) : h('div', { class: 'lab-item locked' }, body));
-    })));
+    groups.map((g) => {
+      const stage = STAGE_BY_ID[g.stage];
+      return g.open
+        ? fold(`${stage.icon} ${stage.name}`, { count: `完了 ${g.done}/全 ${g.total}`, open: g.stage === lastOpen, key: `lab/${g.stage}` },
+          h('ul', { class: 'lab-list' }, g.labs.map(labItem)))
+        : h('p', { class: 'note' }, `🔒 ${stage.name}が開くと使えます`);
+    }));
 
   const weak = weakDomains(CARDS, state.cards);
   const weakBox = weak.length
@@ -169,7 +178,7 @@ function viewHome() {
   const more = h('section', { class: 'teasers' },
     h('a', { class: 'card teaser', href: '#/drill' }, h('span', { class: 'teaser-icon', 'aria-hidden': 'true' }, '🛡️'), h('b', {}, 'サイバー訓練'), h('span', {}, 'ハッカーの手口を体験し、事故の初動を練習')),
     h('a', { class: 'card teaser', href: '#/roles' }, h('span', { class: 'teaser-icon', 'aria-hidden': 'true' }, '👥'), h('b', {}, 'しごと図鑑'), h('span', {}, `PGからCEOまで${ROLES.length}の職種と、キャリアアップの道すじ`)));
-  return h('div', { class: 'page' }, hero, kpis, labs, road, weakBox, more, dojo);
+  return h('div', { class: 'page' }, hero, kpis, weakBox, road, labs, dojo, more);
 }
 
 function kpi(icon, label, value, unit, foot, extra = null) {

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { streak, levelInfo, stageProgress, unlockedStages, currentStage, planSession, ratingOf, weakDomains, shuffleChoices, dayKey, labList } from '../site/js/progress.js';
+import { streak, levelInfo, stageProgress, unlockedStages, currentStage, planSession, ratingOf, weakDomains, shuffleChoices, dayKey, labList, groupLabsByStage } from '../site/js/progress.js';
 import { CARDS } from '../site/js/content/index.js';
 import { STAGE_IDS, UNLOCK_RATIO } from '../site/js/stages.js';
 
@@ -165,4 +165,13 @@ test('寄り道コースの新しいカードは、そのコースを選んだ�
   const [card] = CARDS.filter((c) => c.stage === 'sc');
   const due = planSession(CARDS, { [card.id]: { ...learned(), due: 0 } }, 1, { minutes: 5, unlocked: ['school', 'ip', 'sg', 'sc'] });
   assert.equal(due[0], card.id);
+});
+
+test('groupLabsByStage: ステージごとにまとめ、全ステップを終えた数を数える', () => {
+  const lab = (id, stage) => ({ id, stage, steps: [{ id: 'a' }, { id: 'b' }] });
+  const list = labList([lab('x', 'cloud'), lab('y', 'ip'), lab('z', 'ip')], { y: ['a', 'b'], z: ['a'] }, ['school', 'ip']);
+  const groups = groupLabsByStage(list);
+  assert.deepEqual(groups.map((g) => [g.stage, g.open, g.done, g.total]), [['ip', true, 1, 2], ['cloud', false, 0, 1]]);
+  assert.deepEqual(groups[0].labs.map((l) => l.lab.id), ['y', 'z']);
+  assert.deepEqual(groupLabsByStage([]), []);
 });
