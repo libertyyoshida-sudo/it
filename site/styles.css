@@ -491,3 +491,8 @@ textarea.editor { font: 16px/1.55 ui-monospace, "SFMono-Regular", Menlo, Consola
 /* 科目Bトレーニング: 結果を選ぶボタン（複数行の表示もそのまま見せる） */
 .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin: 8px 0; }
 .btn.choice { white-space: pre; font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; text-align: left; }
+
+/* 用語ずかん: 折りたたみ */
+.fold { margin: 4px 0; }
+.fold > summary { cursor: pointer; padding: 8px 0; font-weight: 700; }
+.fold .count { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px; background: var(--bg); color: var(--muted); font-size: 12px; }

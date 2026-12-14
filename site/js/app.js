@@ -10,6 +10,7 @@ import { ROLES, ROLE_GROUPS, ROLE_BY_ID, CAREERS, ABILITIES, careersOf } from '.
 import { SCENARIOS, SCENARIO_BY_ID, choose, drillRank, stepsOf } from './drill.js';
 import { LABS, LAB_BY_ID, labsForCard } from './labs/index.js';
 import { svg } from './labs/svg.js';
+import { matchCards, groupByStageDomain, stageTally } from './browse.js';
 
 // ---- 保存 ----
 function getStorage() {
@@ -400,22 +401,35 @@ function viewDojoTask(id) {
 }
 
 // ---- ずかん ----
+const foldState = new Map();
+
+/** key が null の間は、開閉を覚えず open のとおりに表示する */
+function fold(title, { count, open = false, key = title } = {}, ...children) {
+  const el = h('details', { class: 'fold', open: foldState.get(key) ?? open },
+    // click は Enter/Space でも発火し、この時点の el.open は切り替え前
+    h('summary', { onclick: () => { if (key) foldState.set(key, !el.open); } }, title, h('span', { class: 'count' }, count)),
+    ...children);
+  return el;
+}
+
 function viewZukan(filter = '') {
   const open = unlocked();
   const list = h('div', { class: 'zukan-list' });
+  const term = (c) => {
+    const st = state.cards[c.id];
+    const badge = isMastered(st) ? '🏅' : isLearned(st) ? '✅' : '・';
+    return h('li', {}, open.includes(c.stage) ? h('a', { href: `#/zukan/${c.id}` }, `${badge} ${c.title}`) : h('span', { class: 'locked' }, `🔒 ${c.title}`));
+  };
   const draw = (q) => {
-    const words = q.trim().toLowerCase();
-    const items = CARDS.filter((c) => !words || `${c.title}${c.easy}${c.mania}`.toLowerCase().includes(words));
-    list.replaceChildren(...STAGES.map((s) => {
-      const cards = items.filter((c) => c.stage === s.id);
-      if (!cards.length) return null;
-      return h('section', { class: 'card pad' }, h('h2', {}, `${s.icon} ${s.name}`),
-        h('ul', { class: 'terms' }, cards.map((c) => {
-          const st = state.cards[c.id];
-          const badge = isMastered(st) ? '🏅' : isLearned(st) ? '✅' : '・';
-          return h('li', {}, open.includes(s.id) ? h('a', { href: `#/zukan/${c.id}` }, `${badge} ${c.title}`) : h('span', { class: 'locked' }, `🔒 ${c.title}`));
-        })));
-    }).filter(Boolean));
+    const searching = q.trim() !== '';
+    const opts = (key, byDefault) => (searching ? { open: true, key: null } : { open: byDefault, key });
+    list.replaceChildren(...groupByStageDomain(matchCards(CARDS, q), STAGES).map(({ stage: s, domains }) => {
+      const { done, total } = stageTally(CARDS, s.id, (c) => isLearned(state.cards[c.id]));
+      return h('section', { class: 'card pad' },
+        fold(`${s.icon} ${s.name}`, { count: `覚えた ${done}/全 ${total}`, ...opts(s.id, s.id === open.at(-1)) },
+          domains.map((d) => fold(DOMAINS[d.id] ?? d.id, { count: d.cards.length, ...opts(`${s.id}/${d.id}`, false) },
+            h('ul', { class: 'terms' }, d.cards.map(term))))));
+    }));
   };
   const search = h('input', { type: 'search', placeholder: '用語をさがす（例: DNS、過学習）', 'aria-label': '用語をさがす', value: filter, oninput: (e) => draw(e.target.value) });
   draw(filter);
