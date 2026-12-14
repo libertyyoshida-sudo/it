@@ -6,7 +6,7 @@ import { newCard, review, isMastered } from './srs.js';
 import { XP, SESSION_MINUTES, dayKey, streak, levelInfo, stageProgress, unlockedStages, currentStage, planSession, ratingOf, weakDomains, shuffleChoices, isLearned, completeLabStep, isLabDone, labList } from './progress.js';
 import { TASKS, TASK_BY_ID, ELEMENTS, scorePrompt, rank } from './dojo.js';
 import { load, save, emptyState, THEMES } from './store.js';
-import { ROLES, ROLE_GROUPS, ROLE_BY_ID } from './roles.js';
+import { ROLES, ROLE_GROUPS, ROLE_BY_ID, CAREERS, ABILITIES, careersOf } from './roles.js';
 import { SCENARIOS, SCENARIO_BY_ID, choose, drillRank, stepsOf } from './drill.js';
 import { LABS, LAB_BY_ID, labsForCard } from './labs/index.js';
 import { svg } from './labs/svg.js';
@@ -167,7 +167,7 @@ function viewHome() {
 
   const more = h('section', { class: 'teasers' },
     h('a', { class: 'card teaser', href: '#/drill' }, h('span', { class: 'teaser-icon', 'aria-hidden': 'true' }, '🛡️'), h('b', {}, 'サイバー訓練'), h('span', {}, 'ハッカーの手口を体験し、事故の初動を練習')),
-    h('a', { class: 'card teaser', href: '#/roles' }, h('span', { class: 'teaser-icon', 'aria-hidden': 'true' }, '👥'), h('b', {}, 'しごと図鑑'), h('span', {}, 'PG・SE・PL・PM・FDE・CIO・CTO・CISO・CAIOの違い')));
+    h('a', { class: 'card teaser', href: '#/roles' }, h('span', { class: 'teaser-icon', 'aria-hidden': 'true' }, '👥'), h('b', {}, 'しごと図鑑'), h('span', {}, `PGからCEOまで${ROLES.length}の職種と、キャリアアップの道すじ`)));
   return h('div', { class: 'page' }, hero, kpis, labs, road, weakBox, more, dojo);
 }
 
@@ -524,7 +524,25 @@ function viewRoles() {
       h('div', { class: 'roles' }, ROLES.filter((r) => r.group === g.id).map((r) => h('a', { class: 'role', href: `#/roles/${r.id}` },
         h('span', { class: 'role-icon', 'aria-hidden': 'true' }, r.icon),
         h('b', {}, r.abbr), h('span', { class: 'role-title' }, r.title), h('small', {}, r.name)))))),
+    h('section', { class: 'card pad' }, h('h2', {}, '求められる能力の3つの型'),
+      h('p', { class: 'sub' }, 'どの職種も、この3つの組み合わせでできています。現場ではテクニカル、上の役職ほどコンセプチュアルの比重が大きくなります（カッツ・モデル）。'),
+      h('div', { class: 'abilities' }, ABILITIES.map((a) => h('div', { class: 'ability' },
+        h('b', {}, `${a.icon} ${a.name}`), h('p', {}, a.desc))))),
+    h('section', { class: 'card pad', id: 'careers' }, h('h2', {}, 'キャリアアップの道すじ'),
+      h('p', { class: 'sub' }, '代表的なモデルです。実際は会社や人によって違い、途中で道を乗りかえる人もたくさんいます。'),
+      CAREERS.map(careerView)),
     h('section', { class: 'card pad' }, bubble('mirai', '職種の違いはクイズでも出題されます（ITパスポートのステージ）。キャラの台詞と一緒に覚えると忘れにくいですよ。')));
+}
+
+function careerView(c, current) {
+  return h('div', { class: 'career' },
+    h('h3', {}, `${c.icon} ${c.name}`), h('p', { class: 'sub' }, `向いている人: ${c.who}`),
+    h('ol', { class: 'career-steps' }, c.steps.map((s) => {
+      const r = ROLE_BY_ID[s.role];
+      return h('li', { class: s.role === current ? 'here' : '' },
+        h('a', { href: `#/roles/${r.id}` }, h('span', { 'aria-hidden': 'true' }, r.icon), h('b', {}, r.abbr), h('span', {}, r.title)),
+        h('small', {}, `身につけること: ${s.learn}`));
+    })));
 }
 
 function viewRole(id) {
@@ -538,8 +556,14 @@ function viewRole(id) {
     h('blockquote', { class: 'quote' }, `「${r.line}」`),
     bubble('hinata', r.easy),
     list('おもな仕事', r.does),
-    list('必要なスキル', r.skills),
-    bubble('mirai', r.ai)));
+    list('求められる能力', r.skills),
+    bubble('mirai', r.ai),
+    h('div', { class: 'first-step' }, h('h3', {}, '目指すなら、今日からの1歩'), h('p', {}, r.first))),
+    h('section', { class: 'card pad' }, h('h2', {}, 'この職種を通るキャリアの道すじ'),
+      careersOf(r.id).length
+        ? careersOf(r.id).map(({ career }) => careerView(career, r.id))
+        : h('p', { class: 'sub' }, '決まった道すじより、ほかの職種で積んだ経験を生かしてなる人が多い役職です。'),
+      h('a', { class: 'btn', href: '#/roles' }, 'ほかの職種と道すじを見る')));
 }
 
 // ---- サイバー訓練 ----
