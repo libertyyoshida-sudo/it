@@ -1,5 +1,5 @@
 // 進み具合・レベル・連続日数・今日のメニュー。純粋関数のみ（DOMと時刻に依存しない。now や日付は引数で渡す）。
-import { STAGES, STAGE_IDS, START_STAGE, UNLOCK_RATIO } from './stages.js';
+import { STAGES, STAGE_BY_ID, STAGE_IDS, MAIN_IDS, START_STAGE, UNLOCK_RATIO } from './stages.js';
 import { isMastered } from './srs.js';
 
 export const XP = { correct: 10, wrong: 3, lesson: 2, dojo: 15, sessionBonus: 20, labStep: 5 };
@@ -74,23 +74,26 @@ export function stageProgress(cards, states) {
 /**
  * 開いているステージのID。前のステージを UNLOCK_RATIO 以上こなすと次が開く。
  * 教材が増えても閉じないように、学んだカードのあるステージと keep のステージまでは開いたままにする。
+ * 寄り道コース（after を持つ）は、after のステージが開くと開き、本編の解放には影響しない。
  */
 export function unlockedStages(cards, states, { all = false, keep = [] } = {}) {
   if (all) return [...STAGE_IDS];
   const prog = stageProgress(cards, states);
   const studied = cards.filter((c) => states[c.id]).map((c) => c.stage);
   // 先に維持するステージを決め、そこから先を順に開く
-  let top = Math.max(STAGE_IDS.indexOf(START_STAGE), ...[...studied, ...keep].map((id) => STAGE_IDS.indexOf(id)));
-  while (top + 1 < STAGES.length && prog[STAGES[top].id].ratio >= UNLOCK_RATIO) top++;
-  return STAGE_IDS.slice(0, top + 1);
+  const held = [...studied, ...keep];
+  let top = Math.max(MAIN_IDS.indexOf(START_STAGE), ...held.map((id) => MAIN_IDS.indexOf(id)));
+  while (top + 1 < MAIN_IDS.length && prog[MAIN_IDS[top]].ratio >= UNLOCK_RATIO) top++;
+  const main = MAIN_IDS.slice(0, top + 1);
+  return STAGES.filter((s) => (s.after ? main.includes(s.after) || held.includes(s.id) : main.includes(s.id))).map((s) => s.id);
 }
 
-/** 今いるステージ（開いている中で一番先） */
-export const currentStage = (unlocked) => unlocked[unlocked.length - 1];
+/** 今いるステージ（開いている本編の一番先。寄り道コースだけを選んだときは、そのコース） */
+export const currentStage = (unlocked) => unlocked.findLast((id) => !STAGE_BY_ID[id].after) ?? unlocked[unlocked.length - 1];
 
 /** 経験者モードの中心ステージ: 5枚以上学んだ一番先（1枚の寄り道では移らない）。60%こなしていれば次へ */
 function studyStage(cards, states, unlocked) {
-  const open = STAGE_IDS.filter((id) => unlocked.includes(id));
+  const open = MAIN_IDS.filter((id) => unlocked.includes(id));
   let i = open.findLastIndex((id) => cards.filter((c) => c.stage === id && states[c.id]).length >= 5);
   if (i < 0) return open.includes(START_STAGE) ? START_STAGE : open[0];
   if (i + 1 < open.length && stageProgress(cards, states)[open[i]].ratio >= UNLOCK_RATIO) i++;
@@ -101,6 +104,7 @@ function studyStage(cards, states, unlocked) {
  * 今日のメニュー: 復習（期限が来たもの）を優先し、残りを新しいカードで埋める。
  * 新しいカードは中心ステージ（開いている一番先。経験者モードは studyStage）から出し、
  * 前のステージの未学習分も混ぜる（新しい枠が2枚以上なら1枚、多ければ4枚に1枚）。
+ * 寄り道コースの新しいカードは、そのコースだけを選んだときに出す（復習はいつでも出す）。
  * @returns {string[]} カードID
  */
 export function planSession(cards, states, now, { minutes = 5, unlocked, focus = null, exclude = [], expert = false } = {}) {
@@ -114,8 +118,9 @@ export function planSession(cards, states, now, { minutes = 5, unlocked, focus =
     .map((c) => c.id);
   const reviewSlots = Math.min(due.length, Math.ceil(count * 0.6));
   const at = STAGE_IDS.indexOf(expert ? studyStage(cards, states, unlocked) : currentStage(unlocked));
+  const sideOnly = unlocked.every((id) => STAGE_BY_ID[id].after);
   const fresh = pool
-    .filter((c) => !states[c.id])
+    .filter((c) => !states[c.id] && (sideOnly || !STAGE_BY_ID[c.stage].after))
     .sort((a, b) => STAGE_IDS.indexOf(a.stage) - STAGE_IDS.indexOf(b.stage));
   const main = fresh.filter((c) => STAGE_IDS.indexOf(c.stage) === at);
   // 本編の復習分を先にし、基礎の寄り道は後ろに回す

@@ -33,6 +33,7 @@
 | ip ITパスポート | テクノロジ・マネジメント・ストラテジの基礎 | 100 |
 | sg 情報セキュリティマネジメント | CIA、物理・論理セキュリティ、マルウェア、攻撃手口、リスク対応、インシデント対応 | 80 |
 | fe 基本情報技術者 | アルゴリズム・プログラミング・DB・ネットワーク・セキュリティ | 120 |
+| sc 支援士（寄り道の上級コース） | 認証・認可、暗号とPKI、Webの脆弱性、ネットワーク防御、ログ調査、法と管理。試験の形式は書かない | 40 |
 | devtools 実務ツール | Git・GitHub（PR・Actions・Secrets）、Cloudflare、Supabase、Neon、秘密情報の扱い | 50 |
 | cloud クラウド実務 | AWS・GCPの基本サービス、IAM、ネットワーク、コスト、コンテナ | 80 |
 | genai 生成AIパスポート | LLMの仕組み、リスク、ChatGPT/Claude/Gemini、Claude Code/Codex | 60 |
