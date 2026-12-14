@@ -4,7 +4,7 @@ import { STAGES, STAGE_BY_ID, DOMAINS, UNLOCK_RATIO } from './stages.js';
 import { CHARACTER_BY_ID, EXPLAINER, greeting } from './characters.js';
 import { newCard, review, isMastered } from './srs.js';
 import { XP, SESSION_MINUTES, dayKey, streak, levelInfo, stageProgress, unlockedStages, currentStage, planSession, ratingOf, weakDomains, shuffleChoices, isLearned, completeLabStep, isLabDone, labList, groupLabsByStage } from './progress.js';
-import { TASKS, TASK_BY_ID, ELEMENTS, scorePrompt, rank } from './dojo.js';
+import { TASKS, TASK_BY_ID, ELEMENTS, LEVELS, TOOL_FILTERS, scorePrompt, rank, filterTasks, groupTasks, currentCategories } from './dojo.js';
 import { load, save, emptyState, THEMES } from './store.js';
 import { ROLES, ROLE_GROUPS, ROLE_BY_ID, CAREERS, ABILITIES, careersOf } from './roles.js';
 import { SCENARIOS, SCENARIO_BY_ID, choose, drillRank, stepsOf } from './drill.js';
@@ -349,20 +349,43 @@ function viewSummary() {
 }
 
 // ---- AI道場 ----
+let dojoTool = 'all';
+
 function viewDojo() {
   const open = unlocked();
+  const current = currentCategories(TASKS, open);
+  const chips = h('div', { class: 'row', role: 'group', 'aria-label': 'ツールで絞り込む' });
+  const list = h('div', {});
+  const card = (t) => {
+    const best = state.dojo[t.id];
+    return h('a', { class: 'card task', href: `#/dojo/${t.id}` },
+      h('div', { class: 'card-tags' }, chip(`${STAGE_BY_ID[t.stage].icon} ${STAGE_BY_ID[t.stage].short}`, `st-${t.stage}`), chip(LEVELS[t.level]), chip(t.tool), best != null ? chip(`最高 ${best}点`, 'new') : null),
+      h('h3', {}, t.title),
+      h('p', { class: 'sub' }, t.situation));
+  };
+  const lockedNote = (tasks) => {
+    const names = STAGES.filter((s) => tasks.some((t) => t.stage === s.id)).map((s) => `「${s.name}」`);
+    return h('p', { class: 'note' }, `🔒 あと${tasks.length}題は、${names.join('')}が開くと挑戦できます`);
+  };
+  const draw = () => {
+    const filtering = dojoTool !== 'all';
+    const groups = groupTasks(filterTasks(TASKS, dojoTool), open, state.dojo);
+    chips.replaceChildren(...TOOL_FILTERS.map((f) => h('button', {
+      type: 'button', class: `btn small ${dojoTool === f.id ? 'btn-primary' : ''}`, 'aria-pressed': String(dojoTool === f.id),
+      onclick: () => { dojoTool = f.id; draw(); chips.querySelector('[aria-pressed="true"]').focus(); },
+    }, f.label)));
+    list.replaceChildren(...groups.map((g) => fold(g.label,
+      { count: `挑戦済み ${g.tried}/全 ${g.total}`, ...(filtering ? { open: true, key: null } : { open: current.includes(g.id), key: `dojo/${g.id}` }) },
+      g.open.length ? h('div', { class: 'tasks' }, g.open.map(card)) : null,
+      g.locked.length ? lockedNote(g.locked) : null)));
+    if (!groups.length) list.replaceChildren(h('p', { class: 'note' }, 'このツールのお題は、まだありません。'));
+  };
+  draw();
   return h('div', { class: 'page' },
     h('section', { class: 'hero slim' }, h('p', { class: 'eyebrow' }, 'AI道場'), h('h1', {}, 'AIに', h('span', {}, '頼む力'), 'をきたえる'),
       bubble('mirai', 'お題に合わせてプロンプトを書くと、「役割・背景・依頼・条件・出力形式・確かめ方」の6要素で採点します。書いたら実際のAIに貼って、答えの違いを体験してください。'),
       h('div', { class: 'row' }, h('a', { class: 'btn', href: '#/drill' }, '🛡️ サイバー訓練'), h('a', { class: 'btn', href: '#/roles' }, '👥 しごと図鑑'))),
-    h('div', { class: 'tasks' }, TASKS.map((t) => {
-      const isOpen = open.includes(t.stage);
-      const best = state.dojo[t.id];
-      return h(isOpen ? 'a' : 'div', { class: `card task ${isOpen ? '' : 'locked'}`, href: isOpen ? `#/dojo/${t.id}` : null },
-        h('div', { class: 'card-tags' }, chip(`${STAGE_BY_ID[t.stage].icon} ${STAGE_BY_ID[t.stage].short}`, `st-${t.stage}`), chip(t.tool), best != null ? chip(`最高 ${best}点`, 'new') : null),
-        h('h3', {}, isOpen ? t.title : `🔒 ${t.title}`),
-        h('p', { class: 'sub' }, isOpen ? t.situation : `「${STAGE_BY_ID[t.stage].name}」ステージが開くと挑戦できます`));
-    })));
+    chips, list);
 }
 
 function viewDojoTask(id) {
