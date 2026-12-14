@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scorePrompt, rank, TASKS, ELEMENTS, CATEGORIES, TOOL_FILTERS, filterTasks, sortTasks, groupTasks, currentCategories } from '../site/js/dojo.js';
+import { scorePrompt, scoreTask, rank,TASKS, ELEMENTS, CATEGORIES, TOOL_FILTERS, filterTasks, sortTasks, groupTasks, currentCategories } from '../site/js/dojo.js';
 import { STAGE_IDS } from '../site/js/stages.js';
 
 test('空や一言のプロンプトは低い点', () => {
@@ -37,7 +37,30 @@ test('お題には category と 1〜3 の level がある', () => {
   }
 });
 
-const task = (id, tool, category = 'chat', level = 1, stage = 'ip') => ({ id, tool, category, level, stage });
+const checked = { checks: [{ id: 'source', label: '出典', hint: '', re: /(出典|URL)/ }, { id: 'date', label: '時点', hint: '', re: /時点/ }] };
+
+test('scoreTask: 追加チェックの達成と未達成を分ける。点数は scorePrompt と同じ', () => {
+  const text = 'あなたは調査の専門家です。料金を出典つきの表にしてください。';
+  const { checks, ...base } = scoreTask(checked, text);
+  assert.deepEqual(checks.hits, ['source']);
+  assert.deepEqual(checks.missing.map((c) => c.id), ['date']);
+  assert.deepEqual(base, scorePrompt(text));
+});
+
+test('scoreTask: checks のないお題は追加チェックが空', () => {
+  assert.deepEqual(scoreTask({}, '出典を教えて').checks, { hits: [], missing: [] });
+});
+
+test('どのお題にも追加チェックが2つあり、お手本はすべて達成し、空欄は未達成', () => {
+  for (const t of TASKS) {
+    assert.equal(new Set(t.checks.map((c) => c.id)).size, 2, t.id);
+    assert.ok(t.checks.every((c) => c.label && c.hint && !c.re.global), t.id);
+    assert.deepEqual(scoreTask(t, t.sample).checks.missing.map((c) => c.id), [], t.id);
+    assert.deepEqual(scoreTask(t, '').checks.hits, [], t.id);
+  }
+});
+
+const task = (id, tool,category = 'chat', level = 1, stage = 'ip') => ({ id, tool, category, level, stage });
 const ids = (list) => list.map((t) => t.id);
 
 test('filterTasks: tool の文字列に含まれるお題だけを残す', () => {
