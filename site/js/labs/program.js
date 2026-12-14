@@ -363,6 +363,12 @@ export const program = {
         return;
       }
       e.preventDefault();
+      if (editor.selectionStart !== editor.selectionEnd) {
+        // 選んだ範囲があるときは、ふつうのエディタと同じく改行で置きかえる
+        insert(`\n${LANGS[lang].indent(editor.value.slice(0, editor.selectionStart))}`);
+        showHints();
+        return;
+      }
       const target = enterTarget(editor.value, editor.selectionStart);
       editor.setSelectionRange(target.pos, target.pos);
       if (target.newline) insert(`\n${LANGS[lang].indent(editor.value.slice(0, target.pos))}`);

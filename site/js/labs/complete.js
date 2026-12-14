@@ -85,7 +85,22 @@ const READINGS = { 出力: ['shutsu', 'syutu', 'output', 'しゅつ'], 整数型
 
 const WORD = /[A-Za-z_$.][A-Za-z0-9_$.]*$|[ぁ-んァ-ヶー一-龠]+$/u;
 const NAME = /\b[A-Za-z_][A-Za-z0-9_]*\b/g;
-const QUOTES = { python: /["']/g, js: /["'`]/g, java: /"/g, cs: /"/g, pseudo: /"/g };
+const QUOTES = { python: `"'`, js: `"'\``, java: '"', cs: '"', pseudo: '"' };
+
+/** 行の終わりが文字列の中かどうか。開いた引用符と同じ種類で閉じるまでを文字列とみなし、\ の次の文字は飛ばす */
+export function inString(lang, line) {
+  let open = '';
+  for (let i = 0; i < line.length; i += 1) {
+    const c = line[i];
+    if (open) {
+      if (c === '\\') i += 1;
+      else if (c === open) open = '';
+    } else if (QUOTES[lang].includes(c)) {
+      open = c;
+    }
+  }
+  return open !== '';
+}
 const LIMIT = 6;
 
 /** カーソルの前にある、打ちかけの単語 */
@@ -99,7 +114,7 @@ export function suggest(lang, before, source = before) {
   const word = currentWord(before);
   if (!word) return [];
   const line = before.slice(before.lastIndexOf('\n') + 1);
-  if (((line.match(QUOTES[lang]) || []).length) % 2 === 1) return [];
+  if (inString(lang, line)) return [];
   const lower = word.toLowerCase();
   const list = [];
   const add = (label, text, kind) => {

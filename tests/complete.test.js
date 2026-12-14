@@ -43,6 +43,10 @@ test('自分で作った変数も候補に出る。いま打っている単語�
 test('文字列の中では候補を出さない', () => {
   assert.deepEqual(labels('python', 'print("pri'), []);
   assert.ok(labels('python', 'print("a", pri').includes('print'));
+  assert.deepEqual(labels('python', 'print("it\'s pr'), []);
+  assert.ok(labels('python', 'print("it\'s", pr').includes('print'));
+  assert.deepEqual(labels('js', 'console.log(\'say "hi" co'), []);
+  assert.ok(labels('js', 'let s = "a\\"b"; co').includes('console.log'));
 });
 
 test('確定すると、ひな形が入り、カーソルが書く場所へ移る', () => {
