@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { streak, levelInfo, stageProgress, unlockedStages, planSession, ratingOf, weakDomains, shuffleChoices, dayKey, labList } from '../site/js/progress.js';
+import { streak, levelInfo, stageProgress, unlockedStages, currentStage, planSession, ratingOf, weakDomains, shuffleChoices, dayKey, labList } from '../site/js/progress.js';
 import { CARDS } from '../site/js/content/index.js';
 import { STAGE_IDS, UNLOCK_RATIO } from '../site/js/stages.js';
 
@@ -33,22 +33,22 @@ test('最初は ITパスポートだけ開いていて、60%こなすと次が�
   const st = Object.fromEntries(ip.slice(0, need - 1).map((c) => [c.id, learned()]));
   assert.deepEqual(unlockedStages(CARDS, st), ['school', 'ip']);
   st[ip[need - 1].id] = learned();
-  assert.deepEqual(unlockedStages(CARDS, st), ['school', 'ip', 'sg']);
+  assert.deepEqual(unlockedStages(CARDS, st), ['school', 'ip', 'sg', 'sc']);
   assert.deepEqual(unlockedStages(CARDS, {}, { all: true }), STAGE_IDS);
 });
 
 test('教材が増えて割合が下がっても、到達したステージや学んだステージは閉じない', () => {
   const sg = CARDS.find((c) => c.stage === 'sg');
-  assert.deepEqual(unlockedStages(CARDS, { [sg.id]: learned() }), ['school', 'ip', 'sg']);
-  assert.deepEqual(unlockedStages(CARDS, {}, { keep: ['fe'] }), ['school', 'ip', 'sg', 'fe']);
+  assert.deepEqual(unlockedStages(CARDS, { [sg.id]: learned() }), ['school', 'ip', 'sg', 'sc']);
+  assert.deepEqual(unlockedStages(CARDS, {}, { keep: ['fe'] }), ['school', 'ip', 'sg', 'sc', 'fe']);
   assert.deepEqual(unlockedStages(CARDS, {}, { keep: [null, 'no-such'] }), ['school', 'ip']);
 });
 
 test('手前のステージが60%未満でも、維持したステージを60%こなせば次が開く', () => {
   const sg = CARDS.filter((c) => c.stage === 'sg');
   const st = Object.fromEntries(sg.slice(0, Math.ceil(sg.length * UNLOCK_RATIO)).map((c) => [c.id, learned()]));
-  assert.deepEqual(unlockedStages(CARDS, st), ['school', 'ip', 'sg', 'fe']);
-  assert.deepEqual(unlockedStages(CARDS, st, { keep: ['sg'] }), ['school', 'ip', 'sg', 'fe']);
+  assert.deepEqual(unlockedStages(CARDS, st), ['school', 'ip', 'sg', 'sc', 'fe']);
+  assert.deepEqual(unlockedStages(CARDS, st, { keep: ['sg'] }), ['school', 'ip', 'sg', 'sc', 'fe']);
 });
 
 test('stageProgress は覚えた数を数える', () => {
@@ -144,4 +144,25 @@ test('shuffleChoices は正解の位置を追跡する', () => {
     assert.equal(r.choices[r.answer], 'c');
     assert.equal(new Set(r.choices).size, 4);
   }
+});
+
+test('寄り道コースは after のステージが開くと開き、本編の解放と現在地に影響しない', () => {
+  const sc = CARDS.filter((c) => c.stage === 'sc');
+  const all = Object.fromEntries(sc.map((c) => [c.id, learned()]));
+  // 学んだコースは開いたままだが、それだけで本編は先に進まない
+  assert.deepEqual(unlockedStages(CARDS, all), ['school', 'ip', 'sc']);
+  assert.equal(currentStage(['school', 'ip', 'sg', 'sc']), 'sg');
+  assert.equal(currentStage(['sc']), 'sc');
+});
+
+test('寄り道コースの新しいカードは、そのコースを選んだときだけ出る。復習はいつでも出る', () => {
+  const stageOf = (id) => CARDS.find((c) => c.id === id).stage;
+  const mixed = planSession(CARDS, {}, 0, { minutes: 120, unlocked: ['school', 'ip', 'sg', 'sc'] });
+  assert.ok(mixed.every((id) => stageOf(id) !== 'sc'));
+  const only = planSession(CARDS, {}, 0, { minutes: 5, unlocked: ['sc'] });
+  assert.equal(only.length, 5);
+  assert.ok(only.every((id) => stageOf(id) === 'sc'));
+  const [card] = CARDS.filter((c) => c.stage === 'sc');
+  const due = planSession(CARDS, { [card.id]: { ...learned(), due: 0 } }, 1, { minutes: 5, unlocked: ['school', 'ip', 'sg', 'sc'] });
+  assert.equal(due[0], card.id);
 });

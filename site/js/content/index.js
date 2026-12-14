@@ -5,6 +5,7 @@ import pc from './pc.js';
 import ip from './ip.js';
 import automation from './automation.js';
 import sg from './sg.js';
+import sc from './sc.js';
 import fe from './fe.js';
 import devtools from './devtools.js';
 import cloud from './cloud.js';
@@ -22,6 +23,7 @@ export const CARDS = [
   ...withStage('ip', ip),
   ...withStage('ip', automation),
   ...withStage('sg', sg),
+  ...withStage('sc', sc),
   ...withStage('fe', fe),
   ...withStage('devtools', devtools),
   ...withStage('cloud', cloud),
