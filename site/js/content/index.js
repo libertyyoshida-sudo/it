@@ -9,6 +9,7 @@ import sc from './sc.js';
 import fe from './fe.js';
 import devtools from './devtools.js';
 import cloud from './cloud.js';
+import aws from './aws.js';
 import webdev from './webdev.js';
 import genai from './genai.js';
 import g from './g.js';
@@ -27,6 +28,7 @@ export const CARDS = [
   ...withStage('fe', fe),
   ...withStage('devtools', devtools),
   ...withStage('cloud', cloud),
+  ...withStage('cloud', aws),
   ...withStage('cloud', webdev),
   ...withStage('genai', genai),
   ...withStage('g', g),
