@@ -133,6 +133,8 @@ test('JavaScript と Java の変数は { } ごとのブロックスコープ', (
   assert.equal(out('java', 'int s = 0;\nfor (int i = 1; i <= 2; i++) {\n  for (int j = 1; j <= 2; j++) {\n    s += i * j;\n  }\n}\nSystem.out.println(s);'), '9\n');
   err('js', 'if (true) {\n  let y = 1\n}\nconsole.log(y)', /まだ作られていません/, 4);
   err('js', 'let a = 1\nlet a = 2', /すでに宣言/, 2);
+  err('js', 'let x = 1\nif (true) {\n  let x = x + 1\n}', /まだ値が入っていません/, 3);
+  err('cs', 'var y = y + 1;', /宣言してから/);
   err('java', 'int i = 0;\nfor (int i = 1; i < 3; i++) {}', /外側と同じ名前/, 2);
 });
 

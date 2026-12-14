@@ -328,12 +328,15 @@ export function execute(program, output, lang = PYTHON) {
     const top = scopes.at(-1);
     if (lang.scoped && (top.vars.has(node.name) || top.kinds.has(node.name))) fail(node.line, `${node.name} はこのブロックですでに宣言されています`);
     if (lang.noShadow && find(node.name)) fail(node.line, `Java では、外側と同じ名前の変数 ${node.name} を宣言できません`);
-    const v = node.value ? value(node.value) : undefined;
-    top.kinds.set(node.name, node.declare === 'var' ? INFER[typeof v] : node.declare);
+    // 先に名前だけを登録してから初期値を計算する（let x = x + 1 は外側の x ではなく、まだ値のない内側の x を読む）
+    top.kinds.set(node.name, node.declare);
     top.vars.delete(node.name);
     if (node.isConst) top.consts.add(node.name);
     else top.consts.delete(node.name);
-    if (node.value) store(node.name, v, node.line);
+    if (!node.value) return;
+    const v = value(node.value);
+    if (node.declare === 'var') top.kinds.set(node.name, INFER[typeof v]);
+    store(node.name, v, node.line);
   };
   // { } の中を、新しい置き場所で実行する
   const inner = (body) => {
