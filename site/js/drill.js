@@ -119,6 +119,92 @@ export const SCENARIOS = [
       },
     },
   },
+  {
+    id: 'sc-web-log',
+    stage: 'sc',
+    side: 'defender',
+    title: '調査訓練：Webサーバのログに不審なアクセス',
+    intro: '自社のWebアプリのアクセスログに、検索欄へ記号を大量に含むリクエストが同じ送信元から続いています。直後に、応答のサイズが急に大きくなった記録がありました。',
+    start: 'n1',
+    nodes: {
+      n1: {
+        who: 'kernel',
+        text: 'まず何をする？',
+        choices: [
+          { label: 'ログと関連データを保全し、時刻をそろえて範囲を確認する', next: 'n2', good: true, feedback: '正解じゃ。調査の土台となる記録を先に守る。ログの保存期間が切れる前に確保するのじゃ。' },
+          { label: '不審なログを消して、容量を空ける', next: 'n2', good: false, feedback: '証拠が失われ、何が起きたか分からなくなる。消してはならぬ。' },
+        ],
+      },
+      n2: {
+        who: 'kernel',
+        text: 'SQLインジェクションの疑いがある。当面の対処は？',
+        choices: [
+          { label: '様子を見て、攻撃が終わるのを待つ', next: 'n3', good: false, feedback: '待つ間も情報が抜かれる恐れがある。封じ込めを先に行うのじゃ。' },
+          { label: 'WAFや通信の制限で攻撃を抑えつつ、該当機能の停止を判断する', next: 'n3', good: true, feedback: 'その通り。被害の拡大を止めるのが先じゃ。影響の大きさに応じて機能停止も選ぶ。' },
+        ],
+      },
+      n3: {
+        who: 'mirai',
+        text: '根本の対策は？',
+        choices: [
+          { label: '該当箇所をプレースホルダに直し、同じ書き方がほかにないかも調べて試験する', next: 'n4', good: true, feedback: '正解です。WAFは時間をかせぐ層で、直すのはアプリです。' },
+          { label: '攻撃元のIPアドレスを1つ拒否して終わりにする', next: 'n4', good: false, feedback: '送信元は簡単に変えられます。原因のコードを直す必要があります。' },
+        ],
+      },
+      n4: {
+        who: 'mirai',
+        text: '情報が取り出された可能性があります。次は？',
+        choices: [
+          { label: '確実な証拠がそろうまで、誰にも知らせない', next: 'end', good: false, feedback: '報告には期限があります。可能性の段階で担当に共有します。' },
+          { label: '法務や個人情報の担当に伝え、報告と本人通知が必要かを期限内に判断する', next: 'end', good: true, feedback: 'その通りです。要件と期限があるため、早く判断します。専門家への確認もしましょう。' },
+        ],
+      },
+      end: {
+        who: 'mirai',
+        end: true,
+        text: '「保全→封じ込め→原因の修正→報告の判断」。AIに調査を手伝わせるときは、ログの個人情報や秘密情報を外部に出さないことも忘れずに。',
+      },
+    },
+  },
+  {
+    id: 'sc-odd-login',
+    stage: 'sc',
+    side: 'defender',
+    title: '調査訓練：深夜に海外からのログイン',
+    intro: 'クラウドの監査ログに、ある社員のアカウントで深夜に海外からログインした記録があります。本人は出張していません。',
+    start: 'n1',
+    nodes: {
+      n1: {
+        who: 'kernel',
+        text: '最初の対応は？',
+        choices: [
+          { label: '本人の出社を待ってから確認する', next: 'n2', good: false, feedback: '待つ間に操作が進む。まず止めるのじゃ。' },
+          { label: 'そのアカウントのセッションを失効させ、認証情報を止める', next: 'n2', good: true, feedback: '正解じゃ。パスワード変更だけでは、残ったセッションが使われ続けることがある。' },
+        ],
+      },
+      n2: {
+        who: 'kernel',
+        text: '止めた。次に調べることは？',
+        choices: [
+          { label: 'ログイン後の操作、権限の追加、新しい鍵や利用者、メールの転送設定', next: 'n3', good: true, feedback: 'その通り。侵入者は戻るための入口を残すことが多い。' },
+          { label: 'パスワードを変えたので調査は不要', next: 'n3', good: false, feedback: '追加された認証情報や設定が残れば、再び入られる。必ず確認じゃ。' },
+        ],
+      },
+      n3: {
+        who: 'mirai',
+        text: '原因は偽のログイン画面への入力でした。再発防止は？',
+        choices: [
+          { label: '社員全員に「気をつけて」とメールする', next: 'end', good: false, feedback: '注意だけでは防ぎきれません。仕組みを変えましょう。' },
+          { label: 'パスキーなどフィッシングに強い認証を導入し、不審なログインの通知も有効にする', next: 'end', good: true, feedback: 'ベストです。見分ける力だけに頼らず、仕組みで守ります。' },
+        ],
+      },
+      end: {
+        who: 'mirai',
+        end: true,
+        text: '「止める→残された入口を探す→仕組みで防ぐ」。報告した社員を責めないことも、次の早い報告につながります。',
+      },
+    },
+  },
 ];
 export const SCENARIO_BY_ID = Object.fromEntries(SCENARIOS.map((s) => [s.id, s]));
 
