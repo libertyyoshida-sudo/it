@@ -196,6 +196,16 @@ a.lab-item:hover { border-color: var(--brand); }
 .feedback.ng { background: color-mix(in srgb, var(--ng) 12%, var(--panel)); }
 .feedback p { margin: 4px 0 0; }
 .mini { font-size: 13px; color: var(--muted); margin-top: 14px; }
+/* 学習中は「クイズへ」「次へ」を画面の下に固定して、解説を読み切らなくても進めるようにする */
+.in-session .lesson > .btn.big {
+  position: sticky; bottom: calc(10px + env(safe-area-inset-bottom));
+  box-shadow: 0 4px 0 var(--brand-dark), 0 0 0 10px var(--panel);
+}
+.in-session .quiz > .row.end {
+  position: sticky; bottom: 0; margin: 12px -18px -18px;
+  padding: 10px 18px calc(14px + env(safe-area-inset-bottom));
+  background: var(--panel); border-radius: 0 0 var(--radius) var(--radius);
+}
 
 .summary { text-align: center; }
 .big-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }

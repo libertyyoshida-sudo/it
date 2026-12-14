@@ -227,7 +227,7 @@ function explainers(c, { open = state.voice } = {}) {
     d.append(h('summary', {}, `${ch.icon} ${ch.name}の説明`), bubble(ch.id, c[key]));
     return d;
   };
-  wrap.append(block('easy', showEasy), block('mania', showMania), block('practice', true));
+  wrap.append(block('easy', showEasy), block('mania', showMania), block('practice', open !== 'closed'));
   return wrap;
 }
 
@@ -272,7 +272,7 @@ function viewLearn() {
     parts.push(h('div', { class: `feedback ${correct ? 'ok' : 'ng'}`, role: 'status' },
       h('strong', {}, correct ? '⭕ 正解！' : '❌ おしい！'), h('p', {}, c.why)));
     parts.push(correct ? bubble('hinata', pickLine(['いいね！その調子。', 'さすが！ちゃんと身についてるね。', '完璧！次もいこう。'])) : bubble('kernel', pickLine(['誤答は最良の教材じゃ。説明を読み直すのじゃ。', '間違えたカードは10分後にもう一度出す。それが記憶の定着というものじゃ。'])));
-    parts.push(h('h3', { class: 'mini' }, `「${c.title}」の解説`), explainers(c, { open: correct ? 'none' : state.voice }));
+    parts.push(h('h3', { class: 'mini' }, `「${c.title}」の解説`), explainers(c, { open: 'closed' }));
     const row = h('div', { class: 'row end' });
     if (correct) row.append(h('button', { type: 'button', class: 'btn', onclick: () => next({ easy: true }) }, '楽勝（次は間を空ける）'));
     row.append(h('button', { type: 'button', class: 'btn btn-primary', onclick: () => next({ easy: false }) }, session.i + 1 < session.queue.length ? '次へ →' : '結果を見る'));
