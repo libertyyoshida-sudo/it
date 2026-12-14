@@ -40,11 +40,11 @@ export const LANGS = {
   },
   pseudo: {
     label: '擬似言語', icon: '📝', print: '出力',
-    names: { var: '変数', for: 'for', if: 'if', elif: 'elseif', else: 'else', while: 'while' },
+    names: { var: '変数', for: 'for', if: 'if', elif: 'elseif', else: 'else', while: 'while', array: '配列', func: '関数（○ で定義して return で返す）' },
     run: (source) => run(source, parsePseudo, PSEUDO_LANG),
     indent: pseudoIndent, unit: '  ',
     note: '基本情報技術者試験（科目B）の書き方です。代入は ←、変数は「整数型: x」と宣言、if…endif・for…endfor・while…endwhile。← × ÷ ≠ ≦ ≧ は <- * / != <= >= でも入力できます。試験に表示の命令はないため、このラボでは 出力(…) を、また文字列どうしの + を足しています。÷ は整数の商（試験では問題文の定義に従います）。',
-    symbols: ['←', '×', '÷', 'mod', '≠', '≦', '≧'],
+    symbols: ['←', '×', '÷', 'mod', '≠', '≦', '≧', '[', ']', '{', '}', '○'],
   },
 };
 export const LANG_IDS = Object.keys(LANGS);

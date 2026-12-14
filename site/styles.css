@@ -487,3 +487,7 @@ textarea.editor { font: 16px/1.55 ui-monospace, "SFMono-Regular", Menlo, Consola
 .first-step { margin-top: 12px; padding: 10px 14px; border-radius: 12px; border: 2px dashed var(--accent); }
 .first-step h3 { margin: 0 0 4px; }
 .first-step p { margin: 0; }
+
+/* 科目Bトレーニング: 結果を選ぶボタン（複数行の表示もそのまま見せる） */
+.choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin: 8px 0; }
+.btn.choice { white-space: pre; font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; text-align: left; }
