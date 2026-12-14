@@ -157,6 +157,19 @@ export function labList(labs, done, unlocked) {
     .sort((a, b) => STAGE_IDS.indexOf(a.lab.stage) - STAGE_IDS.indexOf(b.lab.stage));
 }
 
+/** labList の結果（ステージ順）をステージごとにまとめ、全ステップを終えたラボ数を付ける */
+export function groupLabsByStage(list) {
+  const groups = [];
+  for (const item of list) {
+    let group = groups.at(-1);
+    if (group?.stage !== item.lab.stage) groups.push(group = { stage: item.lab.stage, open: item.open, done: 0, total: 0, labs: [] });
+    group.labs.push(item);
+    group.total++;
+    if (item.cleared === item.lab.steps.length) group.done++;
+  }
+  return groups;
+}
+
 /** 回答結果を SRS の評価に変換 */
 export function ratingOf({ correct, easy = false }) {
   if (!correct) return 'again';
