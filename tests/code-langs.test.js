@@ -125,3 +125,25 @@ test('Enter 後の字下げは、言語ごとのブロックの始まりで深�
   assert.equal(LANGS.pseudo.indent('出力(1)'), '');
   assert.equal(LANGS.python.indent('if x:'), '    ');
 });
+
+test('JavaScript と Java の変数は { } ごとのブロックスコープ', () => {
+  assert.equal(out('js', 'let x = 1\nif (true) {\n  let x = 2\n  console.log(x)\n}\nconsole.log(x)'), '2\n1\n');
+  assert.equal(out('js', 'for (let i = 1; i <= 2; i++) {\n  for (let i = 1; i <= 2; i++) {\n    console.log(i)\n  }\n}'), '1\n2\n1\n2\n');
+  assert.equal(out('js', 'let t = 0\nfor (let i = 0; i < 3; i++) {\n  const d = i * 2\n  t += d\n}\nconsole.log(t)'), '6\n');
+  assert.equal(out('java', 'int s = 0;\nfor (int i = 1; i <= 2; i++) {\n  for (int j = 1; j <= 2; j++) {\n    s += i * j;\n  }\n}\nSystem.out.println(s);'), '9\n');
+  err('js', 'if (true) {\n  let y = 1\n}\nconsole.log(y)', /まだ作られていません/, 4);
+  err('js', 'let a = 1\nlet a = 2', /すでに宣言/, 2);
+  err('java', 'int i = 0;\nfor (int i = 1; i < 3; i++) {}', /外側と同じ名前/, 2);
+});
+
+test('repeat は文字列の変数にも使える', () => {
+  assert.equal(out('js', 'let s = "★"\nconsole.log(s.repeat(3))'), '★★★\n');
+  assert.equal(out('java', 'String s = "ab";\nSystem.out.println(s.repeat(2));'), 'abab\n');
+  err('js', 'let s = "a"\nconsole.log(s.length)', /使えません/, 2);
+});
+
+test('擬似言語の注釈は、" " の中では消さない', () => {
+  assert.equal(out('pseudo', '出力("/*hello*/", "// でも文字") /* 注釈 */ // 注釈'), '/*hello*/ // でも文字\n');
+  assert.equal(out('pseudo', '出力("/*")'), '/*\n');
+  err('pseudo', '出力(1) /* 閉じない', /同じ行で閉じます/);
+});

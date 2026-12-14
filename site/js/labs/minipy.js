@@ -301,22 +301,42 @@ function compare(op, a, b, line, lang = PYTHON) {
 
 export function execute(program, output, lang = PYTHON) {
   const show = (v) => (typeof v === 'boolean' ? lang.bool[v ? 0 : 1] : String(v));
-  const vars = new Map();
-  const kinds = new Map(); // 型を宣言した変数 → 型名
-  const consts = new Set();
+  // 変数の置き場所。JavaScript と Java は { } ごとに新しい場所を作る（ブロックスコープ）。Python と擬似言語は1つだけ
+  const scope = () => ({ vars: new Map(), kinds: new Map(), consts: new Set() }); // kinds: 型を宣言した変数 → 型名
+  const scopes = [scope()];
+  const find = (name) => scopes.findLast((sc) => sc.vars.has(name) || sc.kinds.has(name));
   let steps = 0;
   let size = 0;
   const tick = (line) => {
     if (++steps > LIMITS.steps) fail(line, `実行が${LIMITS.steps}回を超えたので止めました。くり返しの回数を確かめよう`);
   };
   const lookup = (name, line) => {
-    if (vars.has(name)) return vars.get(name);
-    return fail(line, kinds.has(name) ? `変数 ${name} にはまだ値が入っていません` : `変数 ${name} はまだ作られていません（文字として表示するなら " " で囲みます）`);
+    const sc = find(name);
+    if (sc?.vars.has(name)) return sc.vars.get(name);
+    return fail(line, sc ? `変数 ${name} にはまだ値が入っていません` : `変数 ${name} はまだ作られていません（文字として表示するなら " " で囲みます）`);
   };
   const store = (name, v, line) => {
-    const kind = kinds.get(name);
-    if (KINDS[kind] && v !== undefined && typeof v !== KINDS[kind]) fail(line, `${name} は ${kind} の変数なので、${typeName(v)}は入れられません`);
-    if (v !== undefined) vars.set(name, v);
+    const sc = find(name) || scopes.at(-1);
+    const kind = sc.kinds.get(name);
+    if (KINDS[kind] && typeof v !== KINDS[kind]) fail(line, `${name} は ${kind} の変数なので、${typeName(v)}は入れられません`);
+    sc.vars.set(name, v);
+  };
+  const declare = (node) => {
+    const top = scopes.at(-1);
+    if (lang.scoped && (top.vars.has(node.name) || top.kinds.has(node.name))) fail(node.line, `${node.name} はこのブロックですでに宣言されています`);
+    if (lang.noShadow && find(node.name)) fail(node.line, `Java では、外側と同じ名前の変数 ${node.name} を宣言できません`);
+    top.kinds.set(node.name, node.declare);
+    top.vars.delete(node.name);
+    if (node.isConst) top.consts.add(node.name);
+    else top.consts.delete(node.name);
+    if (node.value) store(node.name, value(node.value), node.line);
+  };
+  // { } の中を、新しい置き場所で実行する
+  const inner = (body) => {
+    if (!lang.scoped) return block(body);
+    scopes.push(scope());
+    block(body);
+    return scopes.pop();
   };
 
   const value = (node) => {
@@ -356,7 +376,7 @@ export function execute(program, output, lang = PYTHON) {
   const loop = (node, test, body, after) => {
     while (test()) {
       tick(node.line);
-      block(body);
+      inner(body);
       if (after) block([after]);
     }
   };
@@ -365,19 +385,18 @@ export function execute(program, output, lang = PYTHON) {
       tick(node.line);
       if (node.type === 'assign') {
         if (node.declare) {
-          kinds.set(node.name, node.declare);
-          vars.delete(node.name);
-          if (node.isConst) consts.add(node.name);
-          else consts.delete(node.name);
-          if (node.value) store(node.name, value(node.value), node.line);
+          declare(node);
           continue;
         }
-        if (consts.has(node.name)) fail(node.line, `${node.name} は const なので、値を変えられません（変えるなら let）`);
+        if (find(node.name)?.consts.has(node.name)) fail(node.line, `${node.name} は const なので、値を変えられません（変えるなら let）`);
         const v = value(node.value);
         store(node.name, node.op === '=' ? v : calculate(node.op.slice(0, -1), lookup(node.name, node.line), v, node.line, lang), node.line);
       } else if (node.type === 'cfor') {
+        // for (let i …) の i は、この for の中だけの変数
+        if (lang.scoped) scopes.push(scope());
         if (node.init) block([node.init]);
         loop(node, () => truthy(node.test, node.line), node.body, node.update);
+        if (lang.scoped) scopes.pop();
       } else if (node.type === 'while') {
         loop(node, () => truthy(node.test, node.line), node.body);
       } else if (node.type === 'do') {
@@ -394,7 +413,7 @@ export function execute(program, output, lang = PYTHON) {
         output.push(out);
       } else if (node.type === 'if') {
         const hit = node.branches.find((b) => (lang === PYTHON ? value(b.test) : truthy(b.test, node.line)));
-        block(hit ? hit.body : node.orelse || []);
+        inner(hit ? hit.body : node.orelse || []);
       } else {
         const n = node.args.map(value);
         if (n.some((v) => typeof v !== 'number')) fail(node.line, 'range には数を入れます');
@@ -402,7 +421,7 @@ export function execute(program, output, lang = PYTHON) {
         if (step === 0) fail(node.line, 'range の3番目（間隔）は0にできません');
         for (let i = start; step > 0 ? i < stop : i > stop; i += step) {
           tick(node.line);
-          vars.set(node.name, i);
+          store(node.name, i, node.line);
           block(node.body);
         }
       }

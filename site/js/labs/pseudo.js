@@ -123,6 +123,33 @@ function list(text, line, declared) {
   return parts.map((p) => expression(p, line, declared));
 }
 
+// 注釈（「/*」から「*/」まで と 「//」から行末まで）を消す。" " の中の記号は文字としてそのまま残す
+export function stripComments(raw, line) {
+  let text = '';
+  let quote = false;
+  for (let i = 0; i < raw.length; i += 1) {
+    const c = raw[i];
+    if (quote) {
+      text += c;
+      if (c === '\\') text += raw[++i] ?? '';
+      else if (c === '"') quote = false;
+    } else if (c === '"') {
+      quote = true;
+      text += c;
+    } else if (raw.startsWith('//', i)) {
+      break;
+    } else if (raw.startsWith('/*', i)) {
+      const close = raw.indexOf('*/', i + 2);
+      if (close < 0) fail(line, '注釈 /* */ は同じ行で閉じます');
+      text += ' ';
+      i = close + 1;
+    } else {
+      text += c;
+    }
+  }
+  return text;
+}
+
 const FOR = /^([A-Za-z_][A-Za-z0-9_]*)\s*を\s*(.+?)\s*から\s*(.+?)\s*まで\s*(.+?)\s*ずつ\s*(増やす|減らす)$/;
 const OPENERS = { if: 'endif', while: 'endwhile', for: 'endfor', do: 'while' };
 
@@ -130,11 +157,7 @@ export function parsePseudo(source) {
   if (source.length > LIMITS.source) fail(1, `コードは${LIMITS.source}文字までです`);
   const declared = new Set();
   const lines = source.split(/\r\n?|\n/).map((raw, i) => {
-    let text = raw.replace(/\/\*.*?\*\//g, '');
-    if (text.includes('/*')) fail(i + 1, '注釈 /* */ は同じ行で閉じます');
-    const comment = text.search(/\/\/(?=(?:[^"]*"[^"]*")*[^"]*$)/);
-    if (comment >= 0) text = text.slice(0, comment);
-    return { text: text.trim(), line: i + 1 };
+    return { text: stripComments(raw, i + 1).trim(), line: i + 1 };
   });
   let pos = 0;
   let depth = 0;

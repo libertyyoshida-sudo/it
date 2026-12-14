@@ -2,8 +2,8 @@
 // 使えるのは 変数・if / else if / else・for・while・表示（console.log / System.out.println）だけ。
 import { fail, LIMITS } from './minipy.js';
 
-export const JS_LANG = { bool: ['true', 'false'], repeat: false, concat: true, strict: true, stringEq: true };
-export const JAVA_LANG = { bool: ['true', 'false'], repeat: false, concat: true, strict: true, stringEq: false };
+export const JS_LANG = { bool: ['true', 'false'], repeat: false, concat: true, strict: true, stringEq: true, scoped: true };
+export const JAVA_LANG = { bool: ['true', 'false'], repeat: false, concat: true, strict: true, stringEq: false, scoped: true, noShadow: true };
 
 const DIALECTS = {
   js: {
@@ -111,7 +111,7 @@ export function parseC(source, dialect) {
       return arg.type === 'binary' && arg.op === '/' ? { ...arg, op: '//' } : arg;
     }
     if (token.t === 'name') {
-      if (is('(') || is('.')) fail(token.line, `${token.v} は使えません（このラボの関数は表示だけです）`);
+      if (is('(') || (is('.') && !is('repeat', 1))) fail(token.line, `${token.v} は使えません（このラボの関数は表示だけです）`);
       return { type: 'name', name: known(token), line: token.line };
     }
     if (token.t === 'op' && token.v === '(') {
