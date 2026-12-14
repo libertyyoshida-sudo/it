@@ -4,7 +4,7 @@ import { STAGES, STAGE_BY_ID, DOMAINS, UNLOCK_RATIO } from './stages.js';
 import { CHARACTER_BY_ID, EXPLAINER, greeting } from './characters.js';
 import { newCard, review, isMastered } from './srs.js';
 import { XP, SESSION_MINUTES, dayKey, streak, levelInfo, stageProgress, unlockedStages, currentStage, planSession, ratingOf, weakDomains, shuffleChoices, isLearned, completeLabStep, isLabDone, labList, groupLabsByStage } from './progress.js';
-import { TASKS, TASK_BY_ID, ELEMENTS, LEVELS, TOOL_FILTERS, scorePrompt, rank, filterTasks, groupTasks, currentCategories } from './dojo.js';
+import { TASKS, TASK_BY_ID, ELEMENTS, LEVELS, TOOL_FILTERS, scoreTask, rank,filterTasks, groupTasks, currentCategories } from './dojo.js';
 import { load, save, emptyState, THEMES } from './store.js';
 import { ROLES, ROLE_GROUPS, ROLE_BY_ID, CAREERS, ABILITIES, careersOf } from './roles.js';
 import { SCENARIOS, SCENARIO_BY_ID, choose, drillRank, stepsOf } from './drill.js';
@@ -404,7 +404,7 @@ function viewDojoTask(id) {
     }
   } }, '📋 コピーしてAIで試す');
   const grade = () => {
-    const r = scorePrompt(area.value);
+    const r = scoreTask(t, area.value);
     const rk = rank(r.score);
     const first = state.dojo[t.id] == null;
     if (first || r.score > state.dojo[t.id]) {
@@ -419,7 +419,10 @@ function viewDojoTask(id) {
       h('p', {}, rk.comment),
       h('ul', { class: 'elements' }, ELEMENTS.map((el) => h('li', { class: r.hits.includes(el.id) ? 'hit' : 'miss' }, `${r.hits.includes(el.id) ? '✅' : '⬜'} ${el.label}`))),
       ...r.missing.slice(0, 2).map((el) => bubble('mirai', `「${el.label}」を足してみましょう。${el.hint}`)),
-      r.lengthOk ? null : bubble('hinata', 'もう少しだけ詳しく書いてみよう。40文字くらいあると伝わりやすいよ。'));
+      r.lengthOk ? null : bubble('hinata', 'もう少しだけ詳しく書いてみよう。40文字くらいあると伝わりやすいよ。'),
+      ...(t.checks ? [h('h3', {}, 'このお題の追加チェック'), ...t.checks.map((c) => h('div', { class: 'case' },
+        h('strong', {}, r.checks.hits.includes(c.id) ? `✅ ${c.label}（達成）` : `⬜ ${c.label}（未達成）`),
+        h('p', { class: 'sub' }, c.hint)))] : []));
   };
   return h('div', { class: 'page' }, h('section', { class: 'card pad' },
     h('a', { class: 'back', href: '#/dojo' }, '← お題一覧'),
