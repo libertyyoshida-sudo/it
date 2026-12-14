@@ -288,8 +288,15 @@ export const program = {
       follow();
     };
     // スマホでは画面のキーボードが候補バーをおおってしまう。見えている範囲（visualViewport）の下はしに合わせて、候補バーを浮かせる
+    // 画面を離れて欄が外れたら、この listener は自分で外す（開き直すたびに増えないように）
     const follow = () => {
       const vv = window.visualViewport;
+      if (!hints.isConnected && hints.dataset.seen) {
+        vv?.removeEventListener('resize', follow);
+        vv?.removeEventListener('scroll', follow);
+        return;
+      }
+      if (hints.isConnected) hints.dataset.seen = '1';
       const covered = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
       hints.style.setProperty('--kb', `${Math.round(covered)}px`);
     };
