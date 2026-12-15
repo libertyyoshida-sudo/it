@@ -17,6 +17,7 @@ import webdev from './webdev.js';
 import genai from './genai.js';
 import ai from './ai.js';
 import models from './models.js';
+import gp from './gp-tech.js';
 import g from './g.js';
 import e from './e.js';
 
@@ -41,6 +42,7 @@ export const CARDS = [
   ...withStage('genai', genai),
   ...withStage('genai', ai),
   ...withStage('genai', models),
+  ...withStage('genai', gp),
   ...withStage('g', g),
   ...withStage('e', e),
 ];
