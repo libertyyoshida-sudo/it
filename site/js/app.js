@@ -4,7 +4,7 @@ import { STAGES, STAGE_BY_ID, DOMAINS, UNLOCK_RATIO } from './stages.js';
 import { CHARACTER_BY_ID, EXPLAINER, greeting } from './characters.js';
 import { newCard, review, isMastered } from './srs.js';
 import { XP, SESSION_MINUTES, dayKey, streak, levelInfo, stageProgress, unlockedStages, currentStage, planSession, ratingOf, weakDomains, shuffleChoices, isLearned, completeLabStep, isLabDone, labList, groupLabsByStage } from './progress.js';
-import { TASKS, TASK_BY_ID, ELEMENTS, LEVELS, TOOL_FILTERS, scoreTask, rank,filterTasks, groupTasks, currentCategories } from './dojo.js';
+import { TASKS, TASK_BY_ID, ELEMENTS, LEVELS, TOOL_FILTERS, scoreTask, improvement, rank,filterTasks, groupTasks, currentCategories } from './dojo.js';
 import { load, save, emptyState, THEMES } from './store.js';
 import { ROLES, ROLE_GROUPS, ROLE_BY_ID, CAREERS, ABILITIES, careersOf } from './roles.js';
 import { SCENARIOS, SCENARIO_BY_ID, choose, drillRank, stepsOf } from './drill.js';
@@ -403,11 +403,14 @@ function viewDojoTask(id) {
       copyBtn.textContent = '選択しました（Ctrl/Cmd+Cでコピー）';
     }
   } }, '📋 コピーしてAIで試す');
+  if (t.before) area.value = t.before;
   const grade = () => {
     const r = scoreTask(t, area.value);
     const rk = rank(r.score);
+    const imp = improvement(t, area.value);
     const first = state.dojo[t.id] == null;
-    if (first || r.score > state.dojo[t.id]) {
+    const edited = !t.before || area.value.trim() !== t.before.trim();
+    if (edited && (first || r.score > state.dojo[t.id])) {
       if (first) state.xp += XP.dojo;
       state.dojo[t.id] = r.score;
       if (!state.days.includes(today())) state.days.push(today());
@@ -415,8 +418,11 @@ function viewDojoTask(id) {
       updateTopbar();
     }
     result.replaceChildren(
-      h('div', { class: 'score' }, h('b', {}, rk.label), h('span', {}, `${r.score}点`)),
+      h('div', { class: 'score' }, h('b', {}, rk.label), h('span', {}, imp ? `${imp.before}点 → ${imp.after}点` : `${r.score}点`)),
       h('p', {}, rk.comment),
+      ...(imp ? [...(edited ? [] : [bubble('hinata', '直す前の文章のままだよ。足りないところを書き足してから採点してみよう。')]),
+        h('h3', {}, `足せたこと（${imp.delta >= 0 ? '+' : ''}${imp.delta}点）`),
+        imp.gained.length ? h('ul', { class: 'elements' }, imp.gained.map((g) => h('li', { class: 'hit' }, `✅ ${g.label}`))) : h('p', { class: 'sub' }, 'まだ足せた要素はありません。')] : []),
       h('ul', { class: 'elements' }, ELEMENTS.map((el) => h('li', { class: r.hits.includes(el.id) ? 'hit' : 'miss' }, `${r.hits.includes(el.id) ? '✅' : '⬜'} ${el.label}`))),
       ...r.missing.slice(0, 2).map((el) => bubble('mirai', `「${el.label}」を足してみましょう。${el.hint}`)),
       r.lengthOk ? null : bubble('hinata', 'もう少しだけ詳しく書いてみよう。40文字くらいあると伝わりやすいよ。'),
@@ -429,6 +435,7 @@ function viewDojoTask(id) {
     h('div', { class: 'card-tags' }, chip(t.tool)),
     h('h1', {}, t.title),
     bubble('mirai', `状況: ${t.situation}`),
+    ...(t.before ? [h('h3', {}, '直す前のプロンプト'), h('pre', { class: 'before' }, t.before), h('p', { class: 'sub' }, '下の入力欄に入っています。足りない所を書き足して、採点してみよう。')] : []),
     area,
     h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn btn-primary', onclick: grade }, '採点する'), copyBtn),
     result, sample,
