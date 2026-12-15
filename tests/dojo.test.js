@@ -93,3 +93,55 @@ test('currentCategories: お題がある最後の開放ステージのカテゴ�
   assert.deepEqual(currentCategories(list, ['school']), []);
 });
 
+
+import { improvement as improvementFn, TASK_BY_ID as TASK_MAP } from '../site/js/dojo.js';
+
+const FIX_TASKS = TASKS.filter((t) => t.category === 'fix');
+
+test('添削のお題が5題あり、どれも before を持つ', () => {
+  assert.equal(FIX_TASKS.length, 5);
+  for (const t of FIX_TASKS) assert.ok(t.before && t.before.length > 0, t.id);
+});
+
+test('添削のお題は、before が低く、お手本が高く、全チェックを満たす', () => {
+  for (const t of FIX_TASKS) {
+    const b = scoreTask(t, t.before);
+    const s = scoreTask(t, t.sample);
+    assert.ok(b.score <= 30, `${t.id} before=${b.score}`);
+    assert.ok(s.score >= 90, `${t.id} sample=${s.score}`);
+    assert.equal(b.checks.hits.length, 0, `${t.id} before がチェックを満たしている`);
+    assert.equal(s.checks.missing.length, 0, `${t.id} sample が満たさないチェック`);
+  }
+});
+
+test('improvement: before のないお題は null', () => {
+  assert.equal(improvementFn(TASK_MAP.mail, 'なにか'), null);
+});
+
+test('improvement: before のままなら差は0で、足した要素はない', () => {
+  const t = FIX_TASKS[0];
+  const r = improvementFn(t, t.before);
+  assert.equal(r.before, r.after);
+  assert.equal(r.delta, 0);
+  assert.deepEqual(r.gained, []);
+});
+
+test('improvement: お手本に直すと点が上がり、足した要素とチェックが並ぶ', () => {
+  for (const t of FIX_TASKS) {
+    const r = improvementFn(t, t.sample);
+    assert.equal(r.before, scoreTask(t, t.before).score);
+    assert.equal(r.after, scoreTask(t, t.sample).score);
+    assert.equal(r.delta, r.after - r.before);
+    assert.ok(r.delta > 0, t.id);
+    assert.ok(r.gained.some((g) => g.kind === 'check'), t.id);
+    const b = scoreTask(t, t.before);
+    for (const g of r.gained.filter((x) => x.kind === 'element')) assert.ok(!b.hits.includes(g.id), `${t.id}:${g.id}`);
+  }
+});
+
+test('improvement: 悪くなったら delta は負になる', () => {
+  const t = FIX_TASKS[0];
+  const r = improvementFn(t, '');
+  assert.ok(r.delta < 0);
+  assert.deepEqual(r.gained, []);
+});
