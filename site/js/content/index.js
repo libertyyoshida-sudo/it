@@ -21,6 +21,7 @@ import gp from './gp-tech.js';
 import gpRisk from './gp-risk.js';
 import gpWork from './gp-work.js';
 import g from './g.js';
+import gSyllabus from './g-syllabus.js';
 import e from './e.js';
 
 const withStage = (stage, list) => list.map((c) => ({ ...c, stage }));
@@ -48,6 +49,7 @@ export const CARDS = [
   ...withStage('genai', gpRisk),
   ...withStage('genai', gpWork),
   ...withStage('g', g),
+  ...withStage('g', gSyllabus),
   ...withStage('e', e),
 ];
 export const CARD_BY_ID = Object.fromEntries(CARDS.map((c) => [c.id, c]));
