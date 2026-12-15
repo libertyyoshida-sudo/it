@@ -18,6 +18,7 @@ import genai from './genai.js';
 import ai from './ai.js';
 import models from './models.js';
 import gp from './gp-tech.js';
+import gpRisk from './gp-risk.js';
 import g from './g.js';
 import e from './e.js';
 
@@ -43,6 +44,7 @@ export const CARDS = [
   ...withStage('genai', ai),
   ...withStage('genai', models),
   ...withStage('genai', gp),
+  ...withStage('genai', gpRisk),
   ...withStage('g', g),
   ...withStage('e', e),
 ];
