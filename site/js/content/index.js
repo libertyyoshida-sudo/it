@@ -20,6 +20,7 @@ import models from './models.js';
 import gp from './gp-tech.js';
 import gpRisk from './gp-risk.js';
 import gpWork from './gp-work.js';
+import use_copilot from './use-copilot.js';
 import g from './g.js';
 import gSyllabus from './g-syllabus.js';
 import e from './e.js';
@@ -48,6 +49,7 @@ export const CARDS = [
   ...withStage('genai', gp),
   ...withStage('genai', gpRisk),
   ...withStage('genai', gpWork),
+  ...withStage('genai', use_copilot),
   ...withStage('g', g),
   ...withStage('g', gSyllabus),
   ...withStage('e', e),
