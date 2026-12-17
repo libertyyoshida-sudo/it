@@ -21,6 +21,7 @@ import gp from './gp-tech.js';
 import gpRisk from './gp-risk.js';
 import gpWork from './gp-work.js';
 import use_chatgpt from './use-chatgpt.js';
+import use_gemini from './use-gemini.js';
 import use_claude from './use-claude.js';
 import g from './g.js';
 import gSyllabus from './g-syllabus.js';
@@ -52,6 +53,7 @@ export const CARDS = [
   ...withStage('genai', gpRisk),
   ...withStage('genai', gpWork),
   ...withStage('genai', use_chatgpt),
+  ...withStage('genai', use_gemini),
   ...withStage('genai', use_claude),
   ...withStage('g', g),
   ...withStage('g', gSyllabus),
