@@ -20,10 +20,12 @@ import models from './models.js';
 import gp from './gp-tech.js';
 import gpRisk from './gp-risk.js';
 import gpWork from './gp-work.js';
+import use_chatgpt from './use-chatgpt.js';
 import use_claude from './use-claude.js';
 import g from './g.js';
 import gSyllabus from './g-syllabus.js';
 import e from './e.js';
+import e2 from './e2.js';
 
 const withStage = (stage, list) => list.map((c) => ({ ...c, stage }));
 
@@ -49,9 +51,11 @@ export const CARDS = [
   ...withStage('genai', gp),
   ...withStage('genai', gpRisk),
   ...withStage('genai', gpWork),
+  ...withStage('genai', use_chatgpt),
   ...withStage('genai', use_claude),
   ...withStage('g', g),
   ...withStage('g', gSyllabus),
   ...withStage('e', e),
+  ...withStage('e', e2),
 ];
 export const CARD_BY_ID = Object.fromEntries(CARDS.map((c) => [c.id, c]));

@@ -9,7 +9,7 @@ export const STAGES = [
   { id: 'cloud', name: 'クラウド実務（AWS・GCP）', short: 'クラウド', icon: '☁️', goal: 'AWS・GCPの基本サービスを選んで、安全に動かせる' },
   { id: 'genai', name: '生成AIパスポート', short: '生成AI', icon: '✨', goal: 'ChatGPT・Claude・Gemini・Claude Code・Codexを安全に使いこなす' },
   { id: 'g', name: 'G検定', short: 'G検定', icon: '🧠', goal: 'ディープラーニングを仕事にどう活かすか判断できる' },
-  { id: 'e', name: 'E検定', short: 'E検定', icon: '🔬', goal: 'ディープラーニングを数式と実装で理解する' },
+  { id: 'e', name: 'E資格', short: 'E資格', icon: '🔬', goal: 'ディープラーニングを数式と実装で理解する' },
 ];
 export const STAGE_BY_ID = Object.fromEntries(STAGES.map((s) => [s.id, s]));
 export const STAGE_IDS = STAGES.map((s) => s.id);
